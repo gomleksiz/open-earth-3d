@@ -2,6 +2,13 @@
 import sys,json,gzip,pickle,math,os,zlib,numpy as np,shapely,shapely.ops,warnings; warnings.simplefilter('ignore'); from shapely import affinity; from scipy import ndimage as nd; from pyproj import Transformer; from PIL import Image,ImageDraw; from rasterio.features import rasterize; from rasterio.transform import from_origin
 k=sys.argv[1]; la,lo=json.load(open('tw/spots.json'))[k][1:]; LK=json.load(open('tw/style.json'))[k]; H=1000; T=Transformer.from_crs(4326,f'+proj=tmerc +lat_0={la} +lon_0={lo} +ellps=WGS84',always_xy=True).transform; FR=k=='france'; box=shapely.box(-H,-H,H,H); rng=np.random.default_rng(zlib.crc32(k.encode()))
 P=lambda g:shapely.transform(g,lambda q:np.column_stack(T(q[:,0],q[:,1]))); d={q:v.astype('f4') for q,v in np.load(f'tw/d/{k}.npz').items()}; L=lambda f:pickle.load(open(f'tw/d/{k}_{f}.pkl','rb')) if os.path.exists(f'tw/d/{k}_{f}.pkl') else []
+def holes(a):      # places the free photo leaves out: take the colour of the ground nearby
+    b=nd.binary_dilation(a[:3].sum(0)<=0,iterations=1)
+    if not 0<b.mean()<.9: return a
+    g=(~b).astype('f4'); f=np.stack([np.full(c.shape,np.median(c[~b]),'f4') for c in a])
+    for sg in(40,12,4,1.5): w=nd.gaussian_filter(g,sg); m=np.clip(w*4,0,1); f=f*(1-m)+np.stack([nd.gaussian_filter(c*g,sg) for c in a])/np.maximum(w,1e-4)*m
+    return np.where(b,f,a)
+d['rgb']=holes(d['rgb'])
 polys=lambda g:[q for q in (g.geoms if hasattr(g,'geoms') else [g]) if q.geom_type=='Polygon' and q.area>1]
 clip=lambda g:shapely.make_valid(g).intersection(box)
 # water and ground
@@ -194,8 +201,8 @@ B64=lambda a:base64.b64encode(a.astype('u1').tobytes()).decode(); solid=ras(foot
 cl=np.where(ras(W,1000)>0,0,cl)
 if BR: cl=np.where(ras([shapely.LineString(b['p']).buffer(b['w']/2-.6,cap_style='flat') for b in BR if b['k'] in('stone','steel')],1000)>0,4,cl)
 cl=cl[::2,::2]; rd=ras([q.buffer(w/2+.5) for q,w,c in road if w>=3],500)
-q0=np.load(f'tw/d/{k}_w.npz'); wz=q0['z']; g2=np.linspace(-12000,12000,161); GX,GY=np.meshgrid(g2,-g2); ins=np.maximum(abs(GX),abs(GY)); wz=np.where(ins<H-90,at(np.clip(GX,-H,H),np.clip(GY,-H,H))-14,wz)-z0
-wa=q0['rgb'][:3]/1e4*2.6; wa=np.where(wa<=.0031308,wa*12.92,1.055*np.clip(wa,1e-6,1)**(1/2.4)-.055)*255; nod=q0['rgb'][:3].sum(0)<=0; sm=np.clip((.6-nd.zoom(nd.gaussian_filter(np.where(q0['z'].reshape(161,161)<=.05,0,1.2),.6),(wa.shape[1]/161,wa.shape[2]/161),order=1))/.25,0,1)*(1 if sea else 0); sm=np.maximum(sm,nod); wa=wa*(1-sm)+np.array(shallow)[:,None,None]*.88*sm; Image.fromarray(np.clip(np.moveaxis(wa,0,2),0,255).astype('u1')).resize((1000,1000),Image.LANCZOS).save(f'site/spot/{k}_w.jpg',quality=72,optimize=True) if os.path.isdir('site/spot') else 0
+q0=dict(np.load(f'tw/d/{k}_w.npz')); q0_n=q0['rgb'].copy(); wz=q0['z']; g2=np.linspace(-12000,12000,161); GX,GY=np.meshgrid(g2,-g2); ins=np.maximum(abs(GX),abs(GY)); wz=np.where(ins<H-90,at(np.clip(GX,-H,H),np.clip(GY,-H,H))-14,wz)-z0
+wa=holes(q0['rgb'].astype('f4'))[:3]/1e4*2.6; wa=np.where(wa<=.0031308,wa*12.92,1.055*np.clip(wa,1e-6,1)**(1/2.4)-.055)*255; nod=(q0['rgb'][:3].sum(0)<=0)&(nd.zoom(q0['z'].reshape(161,161),(wa.shape[1]/161,wa.shape[2]/161),order=1)<1); sm=np.clip((.6-nd.zoom(nd.gaussian_filter(np.where(q0['z'].reshape(161,161)<=.05,0,1.2),.6),(wa.shape[1]/161,wa.shape[2]/161),order=1))/.25,0,1)*(1 if sea else 0); sm=np.maximum(sm,nod); wa=wa*(1-sm)+np.array(shallow)[:,None,None]*.88*sm; Image.fromarray(np.clip(np.moveaxis(wa,0,2),0,255).astype('u1')).resize((1000,1000),Image.LANCZOS).save(f'site/spot/{k}_w.jpg',quality=72,optimize=True) if os.path.isdir('site/spot') else 0
 pic=f'spots/hd/{k}_p.png'; ph=os.path.exists(pic)
 if ph: im=Image.open(pic); im.save(f'site/spot/{k}.jpg',quality=80,optimize=True)
 J=dict(n=n,photo=int(ph),r=RB,cl=B64(np.clip(cl*4,0,255)),rd=B64(rd),w=np.round(wz).astype(int).ravel().tolist(),h=H,z0=round(z0,1),z=np.round((Z-z0)*100).astype(int).ravel().tolist(),b=out,t=[v for (x,y,h,r),q in zip(pk,tz) for v in(round(x*10),round(y*10),round(float(q)*10),round(float(h)*10),round(r*10))]); J['nb']=len(foot); J['br']=[{**b,'z':[round(v-z0,2) for v in b['z']]} for b in BR]; J.pop('br') if not BR else 0; J.update(near=1,mk=json.load(open('spots/france_mk.json'))) if FR else 0; by=gzip.compress(json.dumps(J,separators=(',',':')).encode(),9,mtime=0); open(f'site/spot/{k}.bin','wb').write(by)

@@ -95,5 +95,6 @@ for i,p in E:
                 lo=np.array([gmin[ij(q[s+e:s+e+1,0]+nx,q[s+e:s+e+1,1]+ny)][0]-.5 for e in(0,1)]) if kk<0 else np.array([zat(kk,q[s+e:s+e+1,0],q[s+e:s+e+1,1])[0]-.25 for e in(0,1)])
                 if (zt[s:s+2]-lo).max()<.3: continue
                 lo=np.minimum(lo,zt[s:s+2]); W.append([*q[s],lo[0],zt[s],*q[s+1],lo[1],zt[s+1],u[s],u[s+1],0 if ed[s] or (fr and ln<7) or DK[ij(mid[s:s+1,0]-nx*.4,mid[s:s+1,1]-ny*.4)][0] else ln,gr,nx,ny])
-RV=np.concatenate(RV); RF=np.concatenate(RF); W=np.array(W,'f4')
+if not RV: RV,RF=[np.zeros((0,3),'f4')],[np.zeros((0,3),'i4')]      # outline but no usable roof
+RV=np.concatenate(RV); RF=np.concatenate(RF); W=np.array(W,'f4').reshape(-1,14)
 print('planar',flat,'roof tris',len(RF),'wall quads',len(W),round(time.time()-t0,1),'s'); np.savez('sf/b.npz',rv=RV.astype('f4'),rf=RF.astype('i4'),W=W)

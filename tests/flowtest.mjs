@@ -1,0 +1,7 @@
+// the numbers behind the traffic layer
+import fs from'fs';const{level,localHour,streets,carsOn,flow}=await import(process.env.F||'../viewer/flow.js');let bad=0;const ok=(t,n,x='')=>{console.log(t?'ok  ':'FAIL',n,x);t||(bad=1)};
+ok([0,14.9,15,29.9,30,49.9,50,96].map(level).join('')=='00112233','levels as the city sets them');
+ok(localHour('Europe/Paris',new Date('2026-12-22T17:30:00Z')).join()=='1,18','Tuesday 18:00 in Paris');ok(localHour('Europe/Paris',new Date('2026-12-20T23:30:00Z')).join()=='0,0','midnight goes to Monday 0');ok(localHour('Europe/Paris',new Date('2026-07-01T10:00:00Z'))[1]==12,'summer time');
+const L=streets(JSON.parse(fs.readFileSync(process.env.J||'viewer/spot/france_t.json')));ok(L.every(l=>l.q.length==168&&l.k.length==168&&l.q.every(v=>v>=0)),'168 hours for every street',L.length);
+for(const h of[28,42]){let r=0,want=0,n=0,near=1e9,vmin=99,vmax=0;for(const l of L){const f=flow(l,h),c=carsOn(l,h);n+=c.length;if(f.v){want+=l.q[h]/3600/f.v*l.len;vmin=Math.min(vmin,f.v);vmax=Math.max(vmax,f.v)}const by={};c.forEach(a=>(by[a.side]??=[]).push(a.o%l.len));for(const s of Object.values(by)){s.sort((a,b)=>a-b);s.forEach((v,i)=>near=Math.min(near,s.length>1?(i?v-s[i-1]:v+l.len-s.at(-1)):1e9))}}ok(Math.abs(n-want)<Math.max(15,want*.2),`hour ${h}: cars shown match the counts`,`${n} shown, ${want.toFixed(0)} expected, ${(vmin*3.6).toFixed(0)}-${(vmax*3.6).toFixed(0)} km/h`);ok(near>5,'none inside another',near.toFixed(1)+' m')}
+process.exit(bad)

@@ -4,6 +4,8 @@ A free 3D globe. So far: 75 detailed city tiles (central San Francisco, the Gold
 
 Paris has a 2 x 2 km town around the Eiffel Tower, from the French mapping agency's open laser scan, building map and aerial photo: 4,376 buildings (98% with laser-measured heights), trees, the Seine and its bridges. Attic shapes, stone fronts, windows, balconies and bridge arches are drawn. One block by the river is blurred in the official photo, and stays that way here.
 
+In Paris, streets, pavements, lawns and crossings are drawn sharp close up over the photo. *Layers > Traffic colours on the map* shows a typical week from the city's road counters (59 stretches of road), by hour, with the city's own levels; the moving cars there follow the counts. It is an average, not live, and the cars themselves are drawn. Streets without a counter get a few made-up cars and no colour.
+
 Each of the nine places has one 3D town (2 x 2 km) with buildings, trees and street view: Squamish, Kitty Hawk, Sitka, Tizimín, Ollantaytambo, Shirakawa-go, Trinidad, Nassau and Key West. Outlines and trees are mapped from real data. Laser scans give roofs, heights and trees in Squamish, Kitty Hawk and Key West. In Cuba, Peru, Mexico and the Bahamas most heights are measured from satellites. In Sitka about a quarter are estimated, and in Shirakawa-go nearly all. Wall colours, windows, doors and small roof parts are drawn. Traffic, boats and people are drawn too, not live. `pipeline/towns/` builds them.
 
 Open it: https://gomleksiz.github.io/open-earth-3d/

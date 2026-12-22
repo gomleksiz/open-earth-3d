@@ -138,6 +138,7 @@ WID=dict(motorway=14,trunk=12,primary=10,secondary=9,tertiary=8,residential=6.5,
 for r in L('road'):
     if r['subtype']!='road' or r['class'] is None: continue
     g=P(r['geometry']).intersection(shapely.box(-H-20,-H-20,H+20,H+20)); road+=[(q,WID.get(r['class'],5),r['class']) for q in (g.geoms if hasattr(g,'geoms') else [g]) if q.geom_type=='LineString' and not q.is_empty]
+if FR: road=[(q,w,c) for q,w,c in road if w<2.5]+[(q,w,c) for q,w,c,*_ in pickle.load(open('spots/france_road.pkl','rb'))]
 rm=ras([q.buffer(w/2-(2.4 if FR else .6)) for q,w,c in road if w>3.5],2000).astype(bool); Cs=nd.gaussian_filter(np.where(far|w1|rm,0,C),1.0); hh=Cs
 pk=[]; R_=lambda h:np.clip(1.6+h*.2,2,6.5); occ=np.zeros_like(bm); cand=np.argwhere((nd.maximum_filter(Cs,5)==Cs)&(C>2.8)&~far&~w1&~rm); hv=C[cand[:,0],cand[:,1]]; o=np.argsort(-hv-rng.random(len(hv))*2)
 for q in o:
@@ -197,5 +198,5 @@ q0=np.load(f'spots/{k}_w.npz'); wz=q0['z']; g2=np.linspace(-12000,12000,161); GX
 wa=q0['rgb'][:3]/1e4*2.6; wa=np.where(wa<=.0031308,wa*12.92,1.055*np.clip(wa,1e-6,1)**(1/2.4)-.055)*255; nod=q0['rgb'][:3].sum(0)<=0; wa=np.where(nod,np.array(shallow)[:,None,None]*.55,wa); Image.fromarray(np.clip(np.moveaxis(wa,0,2),0,255).astype('u1')).save(f'site/spot/{k}_w.jpg',quality=80,optimize=True) if os.path.isdir('site/spot') else 0
 pic=f'spots/hd/{k}_p.png'; ph=os.path.exists(pic)
 if ph: im=Image.open(pic); im.save(f'site/spot/{k}.jpg',quality=80,optimize=True)
-J=dict(n=n,photo=int(ph),r=RB,cl=B64(np.clip(cl*4,0,255)),rd=B64(rd),w=np.round(wz).astype(int).ravel().tolist(),h=H,z0=round(z0,1),z=np.round((Z-z0)*100).astype(int).ravel().tolist(),b=out,t=[v for (x,y,h,r),q in zip(pk,tz) for v in(round(x*10),round(y*10),round(float(q)*10),round(float(h)*10),round(r*10))]); J['nb']=len(foot); J['br']=[{**b,'z':[round(v-z0,2) for v in b['z']]} for b in BR]; J.pop('br') if not BR else 0; by=gzip.compress(json.dumps(J,separators=(',',':')).encode(),9,mtime=0); open(f'site/spot/{k}.bin','wb').write(by)
+J=dict(n=n,photo=int(ph),r=RB,cl=B64(np.clip(cl*4,0,255)),rd=B64(rd),w=np.round(wz).astype(int).ravel().tolist(),h=H,z0=round(z0,1),z=np.round((Z-z0)*100).astype(int).ravel().tolist(),b=out,t=[v for (x,y,h,r),q in zip(pk,tz) for v in(round(x*10),round(y*10),round(float(q)*10),round(float(h)*10),round(r*10))]); J['nb']=len(foot); J['br']=[{**b,'z':[round(v-z0,2) for v in b['z']]} for b in BR]; J.pop('br') if not BR else 0; J.update(near=1,mk=json.load(open('spots/france_mk.json'))) if FR else 0; by=gzip.compress(json.dumps(J,separators=(',',':')).encode(),9,mtime=0); open(f'site/spot/{k}.bin','wb').write(by)
 print(k,'buildings',len(foot),'parts',len(out),'roofs',np.bincount([o[5] for o in out],minlength=4).tolist(),src,'trees',len(pk),cut,'roads',len(road),'water',round(ras(W,400).mean()*100),'% ground',round(float(Z.min())),round(float(Z.max())),'m, kB',len(by)//1000,os.path.getsize(f'site/spot/{k}.jpg')//1000)

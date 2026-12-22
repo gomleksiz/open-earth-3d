@@ -10,7 +10,25 @@ const LOOK={
  mexico:{w:['#f0e3c4','#e8a87c','#c9dfd6','#f3c969','#f6f2e8','#d98c7a'],r:['#c7c2b8','#b5aea2','#d8d3c8'],t:[.85,0,.15],ws:1,rs:2,chim:0,tank:.4},
  peru:{w:['#b08a62','#9f7a55','#cdb894','#8f6c4e','#d9ccb0','#8f7a60'],r:['#8d5a45','#97664e','#7b4d3c','#8f9190','#855744'],t:[1,0,0],ws:2,rs:2,chim:0,tank:.15},
  japan:{w:['#6b5644','#8a7560','#e6e0d2','#54463a','#b9ab93'],r:['#6d6248','#5c5340','#7a6d50','#4c4a48'],t:[.35,.65,0],ws:3,rs:3,chim:0,left:1},
- france:{w:['#d9cdb2','#e0d6bf','#cfc2a6','#d6cbb6','#e4dcc9','#c9bda4'],r:['#7d848b','#8a9096','#6f767e','#5f6469'],t:[1,0,0],ws:4,rs:1,chim:.3}};
+ france:{w:['#d9cdb2','#e0d6bf','#cfc2a6','#d6cbb6','#e4dcc9','#c9bda4'],r:['#7d848b','#8a9096','#6f767e','#5f6469'],t:[1,0,0],ws:4,rs:1,chim:.3},
+ // looks shared by the towns of a region (st in towns.json)
+ white_:{w:['#f7f6f1','#fbfaf6','#efece2','#f4f1e8'],r:['#efece4','#e3dfd4','#f3f1ea'],t:[.7,.1,.2],ws:1,rs:1,chim:0},
+ arid_:{w:['#d9c09a','#cdb189','#e6d5b5','#c2a27a','#efe4cc'],r:['#d3bd98','#c6ae88','#ddcaa8','#b99f7a'],t:[0.35,0,0.65],ws:2,rs:1,chim:0,tank:0.15},
+ north_:{w:['#a33f33','#d9b45a','#e9e6de','#8fa3ad','#b9543f','#5f7f77'],r:['#4b4f52','#3f4447','#6a3f36','#5a5e60'],t:[0.35,0.65,0],ws:0,rs:1,chim:0.4},
+ med_:{w:['#f4efe4','#ead9b8','#e2c79c','#f7f4ec','#dcc3a3'],r:['#b3694a','#a35c40','#bd7a58','#97573f'],t:[0.8,0.12,0.08],ws:1,rs:2,chim:0.12},
+ pac_:{w:['#eef0ea','#cfe0dc','#e8dcc0','#b9cdd6','#dfe6d2'],r:['#a9aeb0','#5f8f7a','#b0614e','#8f979a'],t:[0.5,0,0.5],ws:0,rs:1,chim:0},
+ trop_:{w:['#e6d3b3','#cfa87e','#e9e4d6','#b9cbb9','#d9b68f'],r:['#9a6a52','#8d9496','#a8a9a4','#7f5a48'],t:[0.72,0,0.28],ws:1,rs:1,chim:0},
+ carib_:{w:['#f6d9c2','#f4e6a8','#bfe3d3','#f1b8b0','#cfe0f0','#faf6ec'],r:['#b5483c','#d8d8d4','#8e9698','#a8604a'],t:[0.6,0,0.4],ws:1,rs:1,chim:0},
+ latin_:{w:['#f0e3c4','#e8a87c','#c9dfd6','#f3c969','#f6f2e8','#d98c7a'],r:['#a5604a','#96543f','#b4715a','#8c9092'],t:[0.82,0,0.18],ws:1,rs:2,chim:0,tank:0.12},
+ east_:{w:['#e6dcc6','#d9c39a','#b9c7c0','#e9e5da','#c9a98a','#a9b7c2'],r:['#7c4a3c','#6c7276','#8f5843','#5f6668'],t:[0.7,0.3,0],ws:1,rs:1,chim:0.3},
+ euro_:{w:['#efe4cc','#e8d3a8','#d9c7a6','#f3ede0','#e3c9b0','#d8d2c4'],r:['#a5573c','#93503a','#b0654a','#8a4a38'],t:[0.85,0.15,0],ws:1,rs:2,chim:0.3},
+ uk_:{w:['#b98a6b','#a9785c','#d8cfbd','#c2b59d','#e6dfd0'],r:['#5b5a5c','#6b4a40','#4f5256','#76584a'],t:[0.9,0.1,0],ws:1,rs:0,chim:0.7},
+ korea_:{w:['#e8e3d6','#d3c6ae','#c9cdd0','#b9a88f'],r:['#4d555c','#5f6a72','#4a6a86','#6d6f70'],t:[0.6,0.4,0],ws:1,rs:2,chim:0},
+ sea_:{w:['#e9dfc6','#d9c08f','#b7845a','#efe8d8','#c9d3c4'],r:['#9d5a43','#8b4c39','#aa6a50','#7f8486'],t:[0.7,0,0.3],ws:1,rs:2,chim:0},
+ stans_:{w:['#d8c7a6','#c9b48f','#e6dccb','#b7c4c6','#cdb79a'],r:['#8f9698','#a3a8a8','#7d8587','#9a8f7c'],t:[0.85,0.15,0],ws:2,rs:1,chim:0.1},
+ lux_:{w:['#efe9dc','#e3d4b6','#d9d6cd','#f0e0c4'],r:['#4d5359','#5a5f66','#6a5a52'],t:[0.75,0.25,0],ws:1,rs:0,chim:0.4},
+ sahel_:{w:['#c89a6a','#b98757','#d6b48a','#c2a27a','#dfcba6'],r:['#b08c62','#a8a196','#c4a27a','#98999a'],t:[0.9,0,0.1],ws:2,rs:1,chim:0},
+ himal_:{w:['#c98f6b','#e4d8c2','#b27a58','#d9c3a0','#eee8da'],r:['#7d8a93','#8f5a47','#9aa2a6','#6f6256'],t:[0.85,0.15,0],ws:2,rs:1,chim:0}};
 const un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),NOISE=`float h1(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float n1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
 float fd(vec2 w,float a,float b){return 1.-smoothstep(a,b,max(w.x,w.y));}\n`;
@@ -21,10 +39,10 @@ const NEAR=`uniform sampler2D gmap;vec3 near(vec3 c,vec2 u,vec2 m,float d){float
  vec3 sd=vec3(.56,.47,.34)*(1.+n*.22+e*.12+h*.22+g*.3),gr=mix(vec3(.10,.165,.045),vec3(.17,.215,.075),clamp(.5+n+e*.6,0.,1.))*(1.+h*.7+g*.9),as=vec3(.118,.121,.128)*(1.+n*.2+e*.1+h*.3+g*.35);
  vec3 o=c*(1.+h*.35+g*.3);o=mix(o,sd,1.-smoothstep(.12,.38,q.b));o=mix(o,sl,smoothstep(.62,.88,q.b));o=mix(o,mix(gr,c,.2),smoothstep(-aw,aw+.12,l+e*.25));
  float r=smoothstep(-aw,aw,k);vec3 cu=vec3(.47,.46,.43)*(1.+h*.2);o=mix(o,cu,smoothstep(-.3-aw,-.3+aw,k)*(1.-r));as*=1.-.3*(1.-smoothstep(.05,.5,k));o=mix(o,as,r);return mix(c,o,f*.96);}\n`;
-export async function town({T,id,tex,bytes,coarse,say,RE}){
+export async function town({T,id,st:look,lh,tex,bytes,coarse,say,RE}){
  const[buf,map,far]=await Promise.all([bytes(`spot/${id}.bin`,n=>say(n)),tex(`spot/${id}.jpg`),tex(`spot/${id}_w.jpg`)]);const J=JSON.parse(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
  const gm=J.near&&await tex(`spot/${id}_g.png`,false);if(gm){gm.generateMipmaps=false;gm.minFilter=T.LinearFilter}
- const G=new T.Group,H=J.h,n=J.n,st=2*H/(n-1),L=LOOK[id],C=a=>a.map(c=>new T.Color(c)),W=C(L.w),R=C(L.r),drop=(x,y)=>-(x*x+y*y)/2/RE,U={win:{value:1},pmap:{value:map},gmap:{value:gm}};let sd0=5;const rn=()=>(sd0=sd0*16807%2147483647)/2147483647;
+ const G=new T.Group,H=J.h,n=J.n,st=2*H/(n-1),L=look?{...LOOK[look+'_'],left:lh}:LOOK[id],C=a=>a.map(c=>new T.Color(c)),W=C(L.w),R=C(L.r),drop=(x,y)=>-(x*x+y*y)/2/RE,U={win:{value:1},pmap:{value:map},gmap:{value:gm}};let sd0=5;const rn=()=>(sd0=sd0*16807%2147483647)/2147483647;
  const ground=(x,y)=>{const u=(x+H)/st,v=(H-y)/st,j=Math.max(0,Math.min(n-2,Math.floor(u))),i=Math.max(0,Math.min(n-2,Math.floor(v))),a=Math.max(0,Math.min(1,u-j)),b=Math.max(0,Math.min(1,v-i)),z=(i,j)=>J.z[i*n+j]/100,A=z(i,j),B=z(i,j+1),c=z(i+1,j),D=z(i+1,j+1);return a+b<=1?A+a*(B-A)+b*(c-A):D+(1-a)*(c-D)+(1-b)*(B-D)},gz=(x,y)=>ground(x,y)+drop(x,y);
  const sheet=(n,S,z,m)=>{const p=[],uv=[],ix=[];for(let i=0;i<n;i++)for(let j=0;j<n;j++){const x=-S+2*S*j/(n-1),y=S-2*S*i/(n-1);p.push(x,y,z(i*n+j)+drop(x,y));uv.push(j/(n-1),1-i/(n-1));if(i<n-1&&j<n-1){const a=i*n+j,b=a+n;ix.push(a,b,a+1,a+1,b,b+1)}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();const o=new T.Mesh(g,m);o.frustumCulled=false;G.add(o);return o};
  // land around the town, then the town's own ground with fine grass and gravel drawn in close up

@@ -1,0 +1,24 @@
+# Antarctica: coast from its relief model (whose heights are the rock under the ice), ice surface from Copernicus GLO-90 (south_h.py); colours from the free NASA globe picture, shaded by the heights
+import json,glob,zipfile,gzip,os,numpy as np,shapely,warnings; warnings.simplefilter('ignore'); from shapely.geometry import shape; from pyproj import Transformer; from scipy import ndimage as nd,optimize; from rasterio.features import rasterize; from rasterio.transform import Affine; from PIL import Image; from fit import grid
+b=next(zipfile.ZipFile(z).read('antarctica_relief.stl') for z in glob.glob('stl/*.zip') if 'antarctica_relief.stl' in zipfile.ZipFile(z).namelist()); M,x0,y0,s,sy=grid(b); ok=np.isfinite(M); h,w=ok.shape; print(M.shape,s,sy)
+P=[shape(f['geometry']) for f in json.load(open('../peru/ne.json'))['features'] if f['properties']['NAME']=='Antarctica'][0]; P=shapely.segmentize(P,.5); best=None
+for n,c in dict(laea='+proj=laea +lat_0=-90 +lon_0=0',stere='+proj=stere +lat_0=-90 +lat_ts=-71 +lon_0=0',aeqd='+proj=aeqd +lat_0=-90 +lon_0=0').items():
+    t=Transformer.from_crs(4326,c+' +ellps=WGS84',always_xy=True); 
+    G=[]
+    for q in P.geoms:
+        r=np.array(q.exterior.coords); r[:,1]=np.maximum(r[:,1],-89.99); X,Y=t.transform(r[:,0],r[:,1]); G.append(shapely.make_valid(shapely.Polygon(np.column_stack([X,Y]))))
+    U=shapely.union_all(G); B=U.bounds; g=(B[2]-B[0])/1000; R=rasterize([(U,1)],out_shape=(int((B[3]-B[1])/g)+40,1040),transform=Affine(g,0,B[0]-20*g,0,g,B[1]-20*g),dtype='u1').astype('f4'); R=nd.gaussian_filter(R,1); ii,jj=np.mgrid[0:h:4,0:w:4]; val=ok[::4,::4]
+    def err(p): return np.mean((nd.map_coordinates(R,[(ii/h*(B[3]-B[1])*(1+p[3]/100))/g+19.5+p[1],(jj/w*(B[2]-B[0])*(1+p[2]/100))/g+19.5+p[0]],order=1)-val)**2)
+    o=optimize.minimize(err,[0,0,0,0],method='Nelder-Mead',options=dict(initial_simplex=[[0,0,0,0],[3,0,0,0],[0,3,0,0],[0,0,1,0],[0,0,0,1]],xatol=.01,fatol=1e-7)); print(n,round(o.fun,4),o.x.round(2),[round(v/1e3) for v in B])
+    if best is None or o.fun<best[0]: best=(o.fun,o.x,B,g,t,n)
+_,p,B,g,t,n=best; X0,X1,Y0,Y1=-180,180,-90,-60; nx,ny=1081,361; lon=np.linspace(X0,X1,nx); lat=np.linspace(Y1,Y0,ny); LO,LA=np.meshgrid(lon,lat); X,Y=t.transform(LO,np.maximum(LA,-89.999)); jx=((X-B[0])/g-p[0])*g/((B[2]-B[0])*(1+p[2]/100))*w; iy=((Y-B[1])/g-p[1])*g/((B[3]-B[1])*(1+p[3]/100))*h
+F=M[tuple(nd.distance_transform_edt(~ok,return_indices=True)[1])]-3; F=nd.uniform_filter(F,5); H=nd.map_coordinates(F,[iy,jx],order=1,mode='nearest')*567; on=nd.map_coordinates(ok.astype('f4'),[iy,jx],order=1,cval=0); Zs=np.load('ant_z.npy'); Zs=np.concatenate([Zs[:,-20:],Zs,Zs[:,:20]],1); Zs=Zs[tuple(nd.distance_transform_edt(np.isnan(Zs),return_distances=False,return_indices=True))]; H=nd.map_coordinates(nd.gaussian_filter(Zs,(.6,1.2)),[(Y1-LA)*4-.5,(LO+180)*4+19.5],order=1,mode='nearest'); H=np.where(on>.4,H,0);
+for rr in range(ny):      # near the pole a degree of longitude is short: smooth along it
+    wd=min(180,.12/max(.0007,np.cos(np.radians(lat[rr])))*3)
+    if wd>1: H[rr]=nd.gaussian_filter1d(H[rr],wd,mode='wrap')
+H=np.clip(np.round(H*np.clip((Y1-LA)/1.5,0,1)),0,32000).astype('<i2'); H[-1]=H[-1].mean(); H[:,-1]=H[:,0]
+for nm,a,o_,real in(('South Pole',-89.98,0,2835),('Dome A',-80.37,77.35,4093),('Vostok',-78.46,106.84,3488),('Vinson',-78.53,-85.62,4892),('McMurdo',-77.85,166.67,10)): print(nm,H[round((Y1-a)/30*(ny-1)),round((o_+180)/360*(nx-1))],real)
+D=np.diff(H,axis=1,prepend=0).astype('<i2'); by=np.frombuffer(D.tobytes(),'u1').reshape(-1,2).T.tobytes(); open('../site/land/antarctica.bin','wb').write(gzip.compress(by,9,mtime=0))
+W,HH=4096,1024; G=np.asarray(Image.open('../site/globe.jpg').crop((0,0,4096,2048)),'f4'); gy=(90-(Y1-(np.arange(HH)+.5)/HH*30))/180*2048-.5; gx=np.arange(W)*1.; im=np.stack([nd.map_coordinates(G[...,c],np.meshgrid(gy,gx,indexing='ij'),order=1,mode='nearest') for c in range(3)],2)
+hz=nd.map_coordinates(H.astype('f4'),np.meshgrid((np.arange(HH)+.5)/HH*(ny-1),(np.arange(W)+.5)/W*(nx-1),indexing='ij'),order=1); on2=nd.map_coordinates((on>.4).astype('f4'),np.meshgrid((np.arange(HH)+.5)/HH*(ny-1),(np.arange(W)+.5)/W*(nx-1),indexing='ij'),order=1); la=np.radians(Y1-(np.arange(HH)+.5)/HH*30)[:,None]; gy_,gx_=np.gradient(nd.gaussian_filter(hz,1)); sh=np.clip((gx_/np.maximum(.03,np.cos(la))/(360/W*111200)+gy_/(30/HH*111200))*9,-.4,.12); ice=np.array([236,241,247.]); im=im*(1-on2[...,None])+(im*.35+ice*.65)*on2[...,None]; im=np.clip(im*(1+sh[...,None]),0,255); Image.fromarray(im.astype('u1')).save('../site/land/antarctica.jpg',quality=84,optimize=True,progressive=True)
+os.makedirs('out',exist_ok=True); json.dump(dict(id='antarctica',n='Antarctica',y=-83,x=20,d=7000000,r=3100000,box=[X0,Y0,X1,Y1],nx=nx,ny=ny,c='Antarctica'),open('out/antarctica.json','w')); print(n,os.path.getsize('../site/land/antarctica.jpg'),os.path.getsize('../site/land/antarctica.bin'))

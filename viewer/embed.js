@@ -1,0 +1,2 @@
+// Open Earth 3D in any web page: <script src="https://gomleksiz.github.io/open-earth-3d/viewer/embed.js" data-view="town=france" data-height="480"></script>
+{const s=document.currentScript,f=document.createElement('iframe');f.src=new URL('index.html?embed=1&'+(s.dataset.view||''),s.src);f.title='Open Earth 3D';f.loading='lazy';f.allowFullscreen=true;f.style.cssText='display:block;width:100%;border:0;height:'+(/^\d+$/.test(s.dataset.height||'')?s.dataset.height:480)+'px';s.after(f)}

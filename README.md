@@ -1,6 +1,6 @@
 # Open Earth 3D
 
-A free 3D globe. So far: 75 detailed city tiles (central San Francisco, the Golden Gate, Alcatraz, Angel Island) with measured buildings and trees, moving traffic and street view; 34 landmarks around the world; nine places as 3D relief (Canada, United States, Alaska, Mexico, Peru, Japan, Cuba, the Bahamas, Florida); live weather and air quality from NOAA forecasts; search by address, place or coordinates; and a night side that follows the real sun.
+A free 3D globe. So far: 75 detailed city tiles (central San Francisco, the Golden Gate, Alcatraz, Angel Island) with measured buildings and trees, moving traffic and street view; 34 landmarks around the world; 201 countries and places as 3D relief, with a 3D town of real buildings and trees in 197 of them; live weather and air quality from NOAA forecasts; search by address, place or coordinates; and a night side that follows the real sun.
 
 Paris has a 2 x 2 km town around the Eiffel Tower, from the French mapping agency's open laser scan, building map and aerial photo: 4,376 buildings (98% with laser-measured heights), trees, the Seine and its bridges. Attic shapes, stone fronts, windows, balconies and bridge arches are drawn. One block by the river is blurred in the official photo, and stays that way here.
 
@@ -8,7 +8,33 @@ In Paris, streets, pavements, lawns and crossings are drawn sharp close up over 
 
 Each of the nine places has one 3D town (2 x 2 km) with buildings, trees and street view: Squamish, Kitty Hawk, Sitka, Tizimín, Ollantaytambo, Shirakawa-go, Trinidad, Nassau and Key West. Outlines and trees are mapped from real data. Laser scans give roofs, heights and trees in Squamish, Kitty Hawk and Key West. In Cuba, Peru, Mexico and the Bahamas most heights are measured from satellites. In Sitka about a quarter are estimated, and in Shirakawa-go nearly all. Wall colours, windows, doors and small roof parts are drawn. Traffic, boats and people are drawn too, not live. `pipeline/towns/` builds them.
 
+187 more countries and territories have a town made automatically from the same kind of data (`pipeline/world-towns/`), 2 x 2 km each. It is one town per country, not every building in the country. Outlines, streets and trees are mapped. Heights are measured from satellites in 88 of them (Google Open Buildings); elsewhere they come from OpenStreetMap or are estimated from size. Roof shapes, colours and windows are drawn in a regional style. The ground is a 10 m satellite photo, so it is soft close up.
+
 Open it: https://gomleksiz.github.io/open-earth-3d/
+
+## Add it to your project
+
+Press *Add to your project* in the viewer to copy a snippet for the place you are looking at. Everything streams from the site; there is nothing to install.
+
+Any web page:
+
+```html
+<iframe src="https://gomleksiz.github.io/open-earth-3d/viewer/?embed=1&town=germany" title="Open Earth 3D" width="100%" height="480" style="border:0" allowfullscreen loading="lazy"></iframe>
+```
+
+A three.js scene (1 unit is 1 metre, y is up):
+
+```js
+import * as THREE from 'three';
+import { list, town, country } from 'https://gomleksiz.github.io/open-earth-3d/viewer/stream.js';
+scene.add((await town(THREE, 'germany')).group);
+scene.add((await country(THREE, 'nepal', { tall: 3 })).group);
+console.log(await list()); // every country and town
+```
+
+Links: `?town=ID`, `?country=ID`, `?town=ID&v=x,y,distance,turn,tilt`, `?country=ID&at=lat,lon,distance`; add `embed=1` to hide the menus. For heavy traffic, copy the `viewer/` folder to your own server. Keep the credits in [LICENSE.md](LICENSE.md).
+
+## Files
 
 - `viewer/` serve this folder with any web server (`python3 -m http.server`) and open it
 - `models/` GLB files in metres, y up; open in Blender, Unity, Unreal or Godot. Buildings for the first nine tiles, vehicles, signs, houses and trains; trees for Civic Center only (run `glb.py <outdir> trees` for the rest)
@@ -35,8 +61,8 @@ Landmarks: `sites.py` lists position and facing (facings are approximate); `s2si
 
 ## Country maps
 
-Peru, Cuba, the Bahamas, Florida, Alaska, Mexico, Japan, the United States and Canada as real 3D relief on the globe.
-Heights come from hand-made relief models (3 to 4 km between points on the larger maps), checked against the Copernicus DEM.
+201 countries, states and territories as real 3D relief on the globe.
+Heights come from hand-made relief models (3 to 6 km between points on the larger maps), checked against the Copernicus DEM. Small countries use the Copernicus DEM, which is finer there. Far islands that belong to a country may fall outside its map. In Antarctica the model holds the rock under the ice, so the ice surface comes from the Copernicus DEM and the colour from NASA.
 The model smooths sharp summits, so famous peaks are raised to their known height. Mountains are drawn 3 times taller by default; a switch shows the real height.
 ## Search
 
@@ -44,7 +70,8 @@ Coordinates work in any common form (`37.77, -122.42`, `37°46'29"N 122°25'10"W
 
 ## Building the country maps
 
-`pipeline/land_fetch.py` gets colours and heights, `land_make.py` builds a map, `land_list.py` writes the menu.
+`pipeline/land_fetch.py` gets colours and heights, `land_make.py` builds a map, `land_list.py` writes the menu (the first nine). `pipeline/world/` does the rest: `fit.py` places a relief model on the map by its border, `make.py` builds it, `south_h.py` and `south.py` do Antarctica, `list.py` writes the menu, `peaks.py` runs last.
+`pipeline/world-towns/`: `ovt.py bld`, `centre.py`, then `ras.py`, `ovt.py road|water|use`, `run.sh` and `list.py`.
 
 ## What is measured and what is estimated
 

@@ -48,9 +48,9 @@ for t in range(len(pk)):
     p=P[st[t]:st[t+1],:3]; q=hg[st[t]:st[t+1]]
     if len(p)<12 or np.percentile(q,10)>9: continue
     echo=(P[st[t]:st[t+1],4]>1).mean(); w=np.percentile(np.hypot(*(p[:,:2]-np.median(p[:,:2],0)).T),92); tp=np.percentile(q,99)   # solid objects return one echo, foliage several
-    if echo<.3 or (tp<5 and echo<.5) or (tp<4.6 and w>2.4): drop.append((round(float(np.median(p[:,0]))),round(float(np.median(p[:,1]))),round(float(tp),1))); continue
+    if not AR.get('vegclass') and (echo<.3 or (tp<5 and echo<.5) or (tp<4.6 and w>2.4)): drop.append((round(float(np.median(p[:,0]))),round(float(np.median(p[:,1]))),round(float(tp),1))); continue
     top=np.percentile(q,99); base=np.percentile(q,8); lo=q>max(1.2,base*.8); p=p[lo]
-    vs=.34 if top<5 else .6 if top<12 else .75
+    vs=(.34 if top<5 else .6 if top<12 else .75)*(1.5 if AR.get('vegclass') else 1)      # thin scan: larger leaf clusters, so crowns stay closed
     k=np.floor(p/vs).astype(int); _,inv,ct=np.unique(k,axis=0,return_inverse=True,return_counts=True); inv=inv.ravel()
     cc=np.stack([np.bincount(inv,p[:,a])/ct for a in range(3)],1); 
     if len(cc)<5: continue

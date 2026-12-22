@@ -41,7 +41,8 @@ cl=nd.distance_transform_edt(~m['bld'])*R; tr=nd.distance_transform_edt(tk)*R<1.
 add('gh',np.round((g2(dtm)-z0)*100).astype('<i2').ravel()); water=g2(g['water']) if 'water' in g else False      # street view does not walk on water
 add('cl',(np.where(water,0,g2(cl))*4).clip(0,255).astype('u1').ravel())
 a=np.asarray(Image.open('sf/color.png').convert('RGB').resize((230,230),4)).astype('f4'); r_,g_,b_=a[...,0],a[...,1],a[...,2]
-add('rd',(255*(1-nd.uniform_filter(((b_<.66*np.maximum(r_,g_))&(g_>.7*r_)|g2(g['veg'])).astype('f4'),3))*~g2(tr)).astype('u1').ravel())     # paved, not planted
+dry=~nd.binary_dilation(water,iterations=9)&(np.hypot(*np.gradient(g2(dtm),2))<.3) if np.any(water) or 'water' in g else True      # beaches, rocks and cliffs are not streets
+add('rd',(255*(1-nd.uniform_filter(((b_<.66*np.maximum(r_,g_))&(g_>.7*r_)|g2(g['veg'])).astype('f4'),3))*~g2(tr)*dry).astype('u1').ravel())     # paved, not planted
 open('site/city.bin','wb').write(blob)
 json.dump(dict(parts=out,H=HC,rot=-float(g['ang']),z0=z0,enc=1,cols=dict(bv=4,bn=2,bi=1,tv=4,ti=1,w=8,c=4,gh=1),trees=len(T),leaves=len(C),btri=len(B['rf'])+2*n),open('site/city.json','w'))
 if os.path.exists('sf/color.png'): im=Image.open('sf/color.png').convert('RGB')

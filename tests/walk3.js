@@ -1,0 +1,11 @@
+// street view and search away from the first area: walk3.js root W H
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');const [,,root,W,H,...K]=process.argv;const mt={html:'text/html',js:'text/javascript',json:'application/json',jpg:'image/jpeg'};
+http.createServer((q,r)=>{const f=path.join(root,q.url=='/'?'index.html':q.url);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':mt[f.split('.').pop()]||'x/y'});r.end(fs.readFileSync(f))}).listen(0,async function(){
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:+W,height:+H}});p.on('pageerror',e=>{console.log('ERR',e.stack);process.exit(1)});await p.emulateMedia({reducedMotion:'reduce'});
+await p.goto('http://localhost:'+this.address().port);await p.waitForFunction('window.READY&&window.PICK',null,{timeout:45000});
+const st=()=>p.evaluate('JSON.stringify([VIEW.st.x,VIEW.st.y,VIEW.st.z,VIEW.st.yaw,VIEW.ways.length].map(v=>+v.toFixed(1)))'),S=()=>p.evaluate('JSON.stringify([VIEW.S.x,VIEW.S.y,VIEW.S.d,window.SITE||0])');
+if(!K.length)for(const q of['Fort Point','Crissy Field','Battery Spencer','Golden Gate Bridge']){await p.fill('#q',q);await p.waitForTimeout(400);console.log(q,'->',await p.locator('#hits').innerText().then(t=>t.replace(/\n/g,' / ').slice(0,90)));await p.press('#q','Enter');await p.waitForTimeout(900);console.log('  view',await S())}
+const T={alcatraz:{x:-404,y:5271},presidio:{x:-4700,y:3000},baker:{x:-4950,y:5700},sea:{x:-5290,y:4500}};
+for(const k of K){await p.evaluate(o=>VIEW.at({...o,z:15,d:300,a:.2,p:1}),T[k]);await p.waitForTimeout(500);await p.click('#stb');await p.waitForFunction('VIEW.st',null,{timeout:40000}).catch(async()=>console.log(k,'no street:',await p.textContent('#msg')));await p.waitForTimeout(2500);console.log(k,'landed',await st());await p.screenshot({path:`shots/v_${k}.png`,timeout:60000});
+ for(let i=0;i<3;i++){await p.keyboard.press('ArrowUp');await p.waitForTimeout(500)}console.log('  walked',await st());await p.click('#stb').catch(()=>{});await p.evaluate('VIEW.st&&document.getElementById("up").click()');await p.waitForTimeout(500)}
+await b.close();process.exit()});

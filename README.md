@@ -1,6 +1,6 @@
 # Open Earth 3D
 
-**Every mapped building on Earth, in 3D.** Zoom in on any country, press *See every building here in 3D*, or search an address, a city or coordinates. The viewer streams the buildings, streets, lakes and ground heights around that point from open map archives, and builds the next 2 km as you move on.
+**Every mapped building on Earth, in 3D.** Zoom in on any country, press *See every building here in 3D*, or search an address, a city or coordinates. The viewer streams the buildings, streets, lakes and ground heights around that point from open map archives, and builds the next 2 km as you move on. Zooming in from the globe stays under your pointer: newer Sentinel-2 photos load and are sharpened on the way down, then the buildings appear. This part is still beta.
 
 A free 3D globe. So far: 75 detailed city tiles (central San Francisco, the Golden Gate, Alcatraz, Angel Island) with measured buildings and trees, moving traffic and street view; 34 landmarks around the world; 215 countries and places as 3D relief, with a 3D town of real buildings and trees in 211 of them; live weather and air quality from NOAA forecasts; search by address, place or coordinates; and a night side that follows the real sun.
 

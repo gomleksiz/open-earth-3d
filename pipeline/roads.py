@@ -14,4 +14,4 @@ al=((E[:,0]+5291.75)*np.sin(np.radians(-5.34))+(E[:,1]-4505.5)*np.cos(np.radians
 on=abs(al)<1150; A=np.arange(0,1201,150); H=[75.25,75.03,74.03,72.26,69.67,67.25,65.6,64.2,63.4]; zb=np.interp(abs(al),A,H)-22.1+.00234*al
 for a in(-1153,1153): k=np.argmin(abs(al-a)); print('join',a,'road',np.round(z[k-3:k+4],1),'bridge',np.round(zb[k-3:k+4],1))
 z=np.where(on,zb,z); z=np.interp(s,s[~np.isnan(z)],z[~np.isnan(z)]); z=nd.gaussian_filter1d(z,1.5,mode='nearest'); print('length',s[-1],'max slope',abs(np.diff(z)/10).max().round(3),'z',z.min().round(1),z.max().round(1))
-json.dump([dict(name='Highway 101, Golden Gate Bridge',speed=20,lanes=[4.6,7.7],trucks=9,p=np.round(np.c_[E,z],2).ravel().tolist())],open(sys.argv[1],'w'),separators=(',',':'))
+json.dump([dict(name='Highway 101, Golden Gate Bridge',speed=20,lanes=[4.6,7.7],trucks=9,cars=5,p=np.round(np.c_[E,z],2).ravel().tolist())],open(sys.argv[1],'w'),separators=(',',':'))

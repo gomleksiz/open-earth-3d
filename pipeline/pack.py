@@ -1,0 +1,44 @@
+# pack meshes for the web viewer + GLB. optional sf/color.png (aligned to city grid) replaces lidar intensity
+import numpy as np, json, os, trimesh
+from scipy import ndimage as nd
+from PIL import Image
+g=np.load('sf/g.npz'); m=np.load('sf/m.npz'); dsm,dtm=g['dsm'],g['dtm']; H,R=float(g['H']),float(g['R']); N=len(dsm)
+z0=float(np.median(np.r_[dtm[0],dtm[-1],dtm[:,0],dtm[:,-1]]))
+solid=np.where(m['bld'],dsm,dtm); b1,b2=nd.gaussian_filter(solid,10),nd.gaussian_filter(solid,40)
+def ao(v):
+    i=((H-v[:,1])/R).astype(int).clip(0,N-1); j=((v[:,0]+H)/R).astype(int).clip(0,N-1); z=v[:,2]
+    d=np.maximum(b1[i,j]-z,0)/9+np.maximum(b2[i,j]-z,0)/26
+    return (255*np.clip(1/(1+d),.25,1)).astype('u1')
+dz=nd.gaussian_filter(solid,7); gy,gx=np.gradient(dz); gx,gy=-gx,gy; L=np.hypot(gx,gy)+1e-6
+def nrm(v):
+    i=((H-v[:,1])/R).astype(int).clip(0,N-1); j=((v[:,0]+H)/R).astype(int).clip(0,N-1); return np.round(np.c_[gx[i,j]/L[i,j],gy[i,j]/L[i,j]]*32000).astype('<i2')
+q=lambda a:np.round(a*128).clip(-32768,32767).astype('<i2')   # 1/128 m
+out={};blob=b''
+def add(n,a):
+    global blob
+    blob+=b'\0'*(-len(blob)%4); out[n]=[len(blob),a.size,a.dtype.str]; blob+=a.tobytes()
+B=np.load('sf/b.npz')
+for k,v,f in(('b',B['rv'],B['rf']),('t',m['tv'],m['tf'])):
+    v=v.copy(); a=ao(v); v[:,2]-=z0; add(k+'v',np.c_[q(v),(a.astype('<i2')*128)].astype('<i2')); add(k+'i',f.astype('<u4').ravel())
+W=B['W']; n=len(W); o=np.zeros((n,4,8),'<i2')     # x y z | ao | u, wall length, height above street, wall height (cm)
+for c,(ix,iz,iu) in enumerate(((0,2,8),(4,6,9),(4,7,9),(0,3,8))):
+    v=np.c_[W[:,ix],W[:,ix+1],W[:,iz]]; a=ao(v); gr=W[:,11]; v[:,2]-=z0; o[:,c,:3]=q(v); o[:,c,3]=a.astype('i2')*128; top=np.maximum(W[:,3],W[:,7])
+    o[:,c,4]=np.clip(W[:,iu]*100,0,32767); o[:,c,5]=np.clip(W[:,10]*100,0,32767); o[:,c,6]=np.clip((v[:,2]+z0-gr)*100,-32767,32767); o[:,c,7]=np.clip((top-gr)*100,0,32767)
+add('w',o.ravel())
+T=m['trees']; C=m['C'].copy(); rng=np.random.default_rng(3); seg=[]
+for t,(x,y,gz,top,base,r) in enumerate(T):
+    c=C[C[:,4]==t]; ht=base+(top-base)*.55; rad=np.clip(top*.016,.05,.5); seg.append([x,y,gz-.2,x,y,gz+ht,rad])
+    if top>4:
+        for p in c[rng.choice(len(c),min(len(c),int(4+top/2)),replace=False)]:
+            s=rng.uniform(.75,1)*base+.25*rng.random()*(ht-base); seg.append([x,y,gz+min(s,ht),*p[:3],rad*.4])
+seg=np.array(seg); seg[:,[2,5]]-=z0; add('s',seg.astype('<f4'))
+hr=((C[:,2]-T[C[:,4].astype(int),2])/T[C[:,4].astype(int),3]).clip(0,1); tint=rng.random(len(T))[C[:,4].astype(int)]
+C=C[(o:=rng.permutation(len(C)))]; hr,tint=hr[o],tint[o]; C[:,2]-=z0
+add('c',np.c_[q(C[:,:3]),(np.round(C[:,3]*100)+256*np.round(hr*100)).astype('<i2')].astype('<i2')); add('ct',(tint*255).astype('u1'))
+open('site/city.bin','wb').write(blob)
+json.dump(dict(parts=out,H=H,rot=-float(g['ang']),trees=len(T),leaves=len(C),btri=len(B['rf'])+2*n),open('site/city.json','w'))
+if os.path.exists('sf/color.png'): im=Image.open('sf/color.png').convert('RGB')
+else:
+    I=g['I']; I=nd.median_filter(I,3); I=(I/np.percentile(I,97)).clip(0,1)**.7; im=Image.fromarray((np.dstack([I*.95+.04,I*.94+.04,I*.9+.05])*255).clip(0,255).astype('u1'))
+im.save('site/city.jpg',quality=88); print(len(blob)/1e6,'MB',{k:v[1] for k,v in out.items()},im.size,'z0',z0)
+import base64; open('site/city-data.json','w').write('["'+base64.b64encode(__import__('gzip').compress(blob,9)).decode()+'"]')   # text copy: public pages do not serve .bin

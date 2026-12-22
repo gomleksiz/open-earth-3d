@@ -1,5 +1,5 @@
 import sys,json,gzip,base64,os,struct,numpy as np
-sys.path.insert(0,'code'); from sites import S; from pyproj import Transformer; from PIL import Image
+sys.path.insert(0,'code'); from sites import S; from packglb import pack; from pyproj import Transformer; from PIL import Image
 R=6371000.; os.makedirs('site/lm',exist_ok=True); out=[]
 gz=lambda b:'["'+base64.b64encode(gzip.compress(b,9)).decode()+'"]'
 def grid(ep,la,lo,x0,y0,s,n=13):
@@ -11,7 +11,7 @@ for id,n,pl,la,lo,up,lift,clip in S:
     out.append(dict(id=id,n=n,a=pl,y=la,x=lo,up=up,lift=lift,clip=clip,w=round(float(max(hi3[0]-lo3[0],hi3[2]-lo3[2]))),h=round(float(hi3[1]))+lift,yr=m['scene'][10:14],
       p0=grid(m['epsg'],la,lo,m['x0'],m['y0'],10240),p1=grid(m['epsg'],la,lo,m['x0']+3520,m['y0']+3520,3200)))
     g=f'site/lm/{id}.json'
-    if not os.path.exists(g): open(g,'w').write(gz(open(f'lm_out/{id}.glb','rb').read()))
+    if not os.path.exists(g): open(g,'w').write(pack(f'lm_out/{id}.glb'))
     mute=lambda a:a.mean(2,keepdims=True)*[1.09,1,.84]*.6+a*.4; tone=(lambda i:Image.fromarray((255*(mute(np.asarray(i)[...,:3]/255.)**1.4*.8).clip(0,1)).astype('u1'))) if id in('pyramids','sphinx','parthenon','petra') else (lambda i:i)   # overexposed scenes
     tone(Image.open(f'lm_s2/{id}.png')).save(f'site/lm/{id}-0.jpg',quality=86)
     if os.path.exists(f'lm_s2/{id}_sr.png'): tone(Image.open(f'lm_s2/{id}_sr.png')).save(f'site/lm/{id}-1.jpg',quality=86)

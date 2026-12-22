@@ -42,9 +42,15 @@ add('gh',np.round((g2(dtm)-z0)*100).astype('<i2').ravel()); add('cl',(g2(cl)*4).
 a=np.asarray(Image.open('sf/color.png').convert('RGB').resize((230,230),4)).astype('f4'); r_,g_,b_=a[...,0],a[...,1],a[...,2]
 add('rd',(255*(1-nd.uniform_filter(((b_<.66*np.maximum(r_,g_))&(g_>.7*r_)|g2(g['veg'])).astype('f4'),3))*~g2(tr)).astype('u1').ravel())     # paved, not planted
 open('site/city.bin','wb').write(blob)
-json.dump(dict(parts=out,H=HC,rot=-float(g['ang']),z0=z0,trees=len(T),leaves=len(C),btri=len(B['rf'])+2*n),open('site/city.json','w'))
+json.dump(dict(parts=out,H=HC,rot=-float(g['ang']),z0=z0,enc=1,cols=dict(bv=4,bn=2,bi=1,tv=4,ti=1,w=8,c=4,gh=1),trees=len(T),leaves=len(C),btri=len(B['rf'])+2*n),open('site/city.json','w'))
 if os.path.exists('sf/color.png'): im=Image.open('sf/color.png').convert('RGB')
 else:
     I=g['I']; I=nd.median_filter(I,3); I=(I/np.percentile(I,97)).clip(0,1)**.7; im=Image.fromarray((np.dstack([I*.95+.04,I*.94+.04,I*.9+.05])*255).clip(0,255).astype('u1'))
 im.save('site/city.jpg',quality=88); print(len(blob)/1e6,'MB',{k:v[1] for k,v in out.items()},im.size,'z0',z0)
-import base64; open('site/city-data.json','w').write('["'+base64.b64encode(__import__('gzip').compress(blob,9)).decode()+'"]')   # text copy: public pages do not serve .bin
+# delta per column, then group equal bytes together: same data, much smaller once compressed
+COL=dict(bv=4,bn=2,bi=1,tv=4,ti=1,w=8,c=4,gh=1); enc=bytearray(blob)
+for k,s in COL.items():
+    o,n,t=out[k]; a=np.frombuffer(blob,t,n,o).reshape(-1,s); u=a.astype('<u4' if t=='<u4' else '<u2'); d=np.diff(u,axis=0,prepend=u[:1]*0); w_=d.dtype.itemsize; B8=8*w_
+    d=((d<<1)^(np.zeros_like(d)-(d>>(B8-1)))).astype(d.dtype)
+    enc[o:o+n*w_]=d.T.copy().view('u1').reshape(-1,w_).T.tobytes()
+import base64; open('site/city-data.json','w').write('["'+base64.b64encode(__import__('gzip').compress(bytes(enc),9)).decode()+'"]')   # text copy: public pages do not serve .bin

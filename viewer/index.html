@@ -95,7 +95,9 @@ function walls(map){const m=new T.MeshLambertMaterial({flatShading:true});m.onBe
   diffuseColor.rgb=cc*mix(.45,1.,vA);`)};return m}
 const layers={Buildings:[],Trees:[],Ground:[]},tiles=[],shown={Buildings:true,Trees:true,Ground:true};
 // each tile is 460 m square; tiles load nearest first and phones keep only a few
-function build(t,buf,map){const j=t.m,root=t.g=new T.Group();t.gh=new Int16Array(buf,...j.parts.gh.slice(0,2));t.cl=new Uint8Array(buf,...j.parts.cl.slice(0,2));t.rd=new Uint8Array(buf,...j.parts.rd.slice(0,2));root.position.set(t.i*460,t.j*460,0);city.add(root);t.map=map;
+function decode(j,buf){for(const k in j.cols){const s=j.cols[k],[o,n,t]=j.parts[k],b=t=='<u4'?4:2,A=b==4?Uint32Array:Uint16Array,e=new Uint8Array(buf,o,n*b).slice(),v=new A(buf,o,n),m=n/s;
+ for(let c=0,i=0;c<s;c++){let p=0;for(let r=0;r<m;r++,i++){let d=0;for(let q=b-1;q>=0;q--)d=d<<8|e[q*n+i];p=p+((d>>>1)^-(d&1))|0;v[r*s+c]=p}}}}
+function build(t,buf,map){const j=t.m;if(j.enc)decode(j,buf);const root=t.g=new T.Group();t.gh=new Int16Array(buf,...j.parts.gh.slice(0,2));t.cl=new Uint8Array(buf,...j.parts.cl.slice(0,2));t.rd=new Uint8Array(buf,...j.parts.rd.slice(0,2));root.position.set(t.i*460,t.j*460,0);city.add(root);t.map=map;
  const A={'<i2':Int16Array,'<u4':Uint32Array,'<f4':Float32Array,'|u1':Uint8Array},g=n=>{const[o,l,t]=j.parts[n];return new A[t](buf,o,l)},put=(n,G)=>{G.visible=shown[n];G.name=n;layers[n].push(G);root.add(G);return G};
  for(const[k,n]of[['t','Ground'],['b','Buildings']]){const q=new T.BufferGeometry(),ib=new T.InterleavedBuffer(g(k+'v'),4);
   q.setAttribute('position',new T.InterleavedBufferAttribute(ib,3,0));q.setAttribute('ao',new T.InterleavedBufferAttribute(ib,1,3));if(k=='b')q.setAttribute('bn',new T.BufferAttribute(g('bn'),2,true));q.setIndex(new T.BufferAttribute(g(k+'i'),1));
@@ -135,7 +137,9 @@ function lod(){for(const t of tiles)if(t.g){const d=Math.hypot(off(t),S.d*.8),f=
 function toggle(n,on,f){const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=on;i.id='l-'+n.toLowerCase().replace(/\W+/g,'-');i.onchange=()=>{f(i.checked);wake()};l.append(i,n);$('lay').append(l)}
 // ---------- landmark sites: loaded only when visited, one at a time. Interiors or traffic can be added the same way.
 let sites=[],site=null,siteG=null,job=0,env=null;const B=new T.Quaternion,UP=new T.Vector3(0,0,RE);gl.localClippingEnabled=true;
-const unpack=async b=>{const s=atob(JSON.parse(new TextDecoder().decode(b))[0]),o=new Uint8Array(s.length);for(let i=0;i<s.length;i++)o[i]=s.charCodeAt(i);return new Response(new Blob([o]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()};
+const unpack=async b=>{const J=JSON.parse(new TextDecoder().decode(b)),s=atob(J[0]),o=new Uint8Array(s.length);for(let i=0;i<s.length;i++)o[i]=s.charCodeAt(i);return new Response(new Blob([o]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer().then(a=>undo(a,J[1]))};
+function undo(a,T){for(const[o,n,s]of T||[]){const v=new Uint8Array(a,o,n),e=v.slice(),m=n/s;for(let c=0,i=0;c<s;c++){let p=0;for(let r=0;r<m;r++)v[r*s+c]=p=p+e[i++]&255}}return a}
+
 function skyEnv(){if(env)return env;const s=new T.Scene(),g=new T.SphereGeometry(10,24,16),c=[],p=g.attributes.position;for(let i=0;i<p.count;i++){const z=p.getY(i)/10,k=z>0?new T.Color(.75,.85,1).lerp(new T.Color(.3,.5,.9),z):new T.Color(.42,.38,.33);c.push(k.r,k.g,k.b)}
  g.setAttribute('color',new T.Float32BufferAttribute(c,3));s.add(new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide})));return env=new T.PMREMGenerator(gl).fromScene(s).texture}
 function leave(){job++;if(siteG){earth.remove(siteG);siteG.traverse(o=>{o.geometry?.dispose();for(const m of[o.material].flat())if(m){for(const v of Object.values(m))v?.isTexture&&v.dispose();m.uniforms?.t?.value.dispose();m.dispose()}o.shadow?.dispose()});siteG=null}site=null;B.identity()}

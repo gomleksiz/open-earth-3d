@@ -1,3 +1,4 @@
+import sys
 # buildings: roof sections -> straightened outlines -> roofs + vertical walls
 import numpy as np, shapely, time
 from shapely.ops import linemerge, polygonize, unary_union
@@ -26,7 +27,9 @@ def smooth(L):
 L=smooth(L).astype('int32')
 tr=from_origin(-H,H,R,R)
 bnd=[shapely.geometry.shape(p).boundary for p,v in features.shapes(L,connectivity=4,transform=tr)]
-arcs=linemerge(unary_union(bnd)); arcs=list(arcs.geoms) if hasattr(arcs,'geoms') else [arcs]
+if not (L>0).any():      # wild land: no buildings here
+    np.savez('sf/b.npz',rv=np.zeros((0,3),'f4'),rf=np.zeros((0,3),'i4'),W=np.zeros((0,14),'f4')); print('no buildings'); sys.exit()
+u_=unary_union(bnd); arcs=linemerge(u_) if hasattr(u_,'geoms') else u_; arcs=list(arcs.geoms) if hasattr(arcs,'geoms') else [arcs]
 def simp(a,t=.6):
     if a.is_ring and len(a.coords)>6:                      # start rings at a real corner
         c=np.array(a.coords[:-1]); k=np.argmax(((c-c.mean(0))**2).sum(1)); c=np.roll(c,-k,0); h=np.argmax(((c-c[0])**2).sum(1)); c=np.r_[c,c[:1]]

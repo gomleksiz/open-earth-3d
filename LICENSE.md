@@ -14,6 +14,7 @@ They come only from public-domain sources: USGS 3DEP lidar and USDA NAIP aerial 
 | `land/*.jpg` (country maps) | ESA WorldCover Sentinel-2 composite 2021, sea from NASA Blue Marble | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): selling is fine, but keep the credit "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium" |
 | `land/*.bin` (country heights) | Terrarium terrain tiles (Mapzen/Tilezen) and Copernicus DEM GLO-90 | Free to reuse and sell with the height credits below |
 | `globe.jpg` | NASA Blue Marble | Free to reuse; NASA asks for credit and no implied endorsement |
+| `night.jpg` | NASA "Earth's City Lights" (C. Mayhew and R. Simmon, NASA/GSFC; DMSP data from NOAA/NGDC) | Free to reuse; NASA asks for credit |
 | `places.json` | Natural Earth | Public domain |
 | `three.module.min.js`, `GLTFLoader.js`, `BufferGeometryUtils.js` | three.js | MIT; keep its notice |
 

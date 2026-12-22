@@ -1,0 +1,15 @@
+// open the viewer and photograph country maps: landshot.js outprefix id[:la,lo,d,a,p[,tall]] ...
+const{chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),R=process.env.SITE||'site',M={'.html':'text/html','.js':'text/javascript','.json':'application/json','.jpg':'image/jpeg'};
+(async()=>{const s=http.createServer((q,r)=>{const f=path.join(R,decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html'));fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':M[path.extname(f)]||'application/octet-stream'});r.end(b||'')})}).listen(0);
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await b.newPage({viewport:{width:+process.env.VW||1000,height:+process.env.VH||640}});p.on('pageerror',e=>console.log('PAGE ERROR',e.message));p.on('console',m=>m.type()=='error'&&console.log('console',m.text().slice(0,200)));
+await p.goto(`http://localhost:${s.address().port}/`);await p.waitForFunction(()=>window.LAND&&window.VIEW&&document.querySelector('#lands button'),{timeout:50000});
+const ck=(n,ok,x='')=>console.log(ok?'ok  ':'FAIL',n,x),H=()=>p.evaluate(()=>({s:window.SITE,h:VIEW.here().map(v=>+v.toFixed(2)),d:Math.round(VIEW.S.d),z:Math.round(VIEW.S.z),m:document.getElementById('msg').textContent})),W=ms=>p.waitForTimeout(ms),near=(h,a,o,t=.3)=>Math.hypot(h[0]-a,h[1]-o)<t;
+const type=async t=>{await p.fill('#q',t);await W(500);await p.press('#q','Enter')};let r;
+
+r=await p.evaluate(()=>['2026-12-21T12:00Z','2026-06-21T00:00Z','2026-03-20T18:00Z','2026-11-03T12:00Z'].map(t=>VIEW.sunAt(+new Date(t)).map(v=>+v.toFixed(1))));ck('sun position',near(r[0],-23.4,0,1.2)&&near([r[1][0],Math.abs(r[1][1])],23.4,179.5,1.2)&&near(r[2],0,-88.1,1.2)&&near(r[3],-15,-4.1,1.2),JSON.stringify(r));
+await W(6000);const a0=(await H()).h;await W(4000);const a1=(await H()).h;ck('turns by itself, west to east',((a0[1]-a1[1]+540)%360-180)>1&&Math.abs(a0[0]-a1[0])<2,JSON.stringify([a0,a1]));
+await p.mouse.move(500,300);await p.mouse.down();await p.mouse.move(520,300);await p.mouse.up();const b0=(await H()).h;await W(1500);const b1=(await H()).h;ck('waits after a touch',near(b0,...b1,.05),JSON.stringify([b0,b1]));
+await p.click('summary');await p.click('#l-auto-rotate-the-globe');await W(5000);const c0=(await H()).h;await W(1500);ck('rotation switch',near(c0,...(await H()).h,.02));
+for(const[k,t]of[['2026-12-22T02:00Z','n1'],['2026-12-22T18:00Z','n2'],['2026-12-22T09:30Z','n3']]){await p.evaluate(k=>{window.NOW=+new Date(k)},k);await W(100);await p.evaluate(()=>{const c=document.getElementById('l-night-side-as-it-is-now');c.click();c.click()});await p.evaluate(()=>new Promise(r=>setTimeout(r,100)));await p.evaluate(()=>VIEW.S.d=2.1e7);await W(31000/3);await p.mouse.wheel(0,1);await W(700);await p.screenshot({path:`shots/lt_${t}.png`})}
+await p.click('#l-night-side-as-it-is-now');await W(500);await p.screenshot({path:'shots/lt_n4.png'});
+await b.close();s.close()})()

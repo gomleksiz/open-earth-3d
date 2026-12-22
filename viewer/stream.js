@@ -1,7 +1,8 @@
 // Stream Open Earth 3D models into your own three.js scene, straight from the site. 1 unit = 1 metre, y is up.
 //   import * as THREE from 'three';
-//   import {list,town,country} from 'https://gomleksiz.github.io/open-earth-3d/viewer/stream.js';
+//   import {list,town,country,anywhere} from 'https://gomleksiz.github.io/open-earth-3d/viewer/stream.js';
 //   scene.add((await town(THREE,'france')).group);            // buildings, trees and streets, 2 x 2 km
+//   scene.add((await anywhere(THREE,-23.5505,-46.6333)).group); // every mapped building around any point on Earth
 //   scene.add((await country(THREE,'nepal',{tall:3})).group);  // a whole country, heights drawn 3 times taller
 // town() also returns ground(x,z) and update(camera): call update when the camera moves, so trees near it get detailed leaves.
 // Credit the sources: https://github.com/gomleksiz/open-earth-3d/blob/main/LICENSE.md
@@ -12,6 +13,10 @@ export const list=async()=>{const[c,t]=await Promise.all([json('lands.json'),jso
 export async function town(T,id){const t=(await json('towns.json')).find(t=>t.id==id);if(!t)throw Error('No town called '+id);
  const w=await(await import('./spot.js')).town({T,id,st:t.st,lh:t.lh,tex:texture(T),bytes,coarse:false,say(){},RE}),g=new T.Group;g.add(w.G);g.rotation.x=-Math.PI/2;g.name=t.n;w.near(0,0,900);
  return{group:g,name:t.n,lat:t.y,lon:t.x,sources:t.src,buildings:w.buildings,trees:w.trees,ground:(x,z)=>w.ground(x,-z),update:c=>{const p=c.position;w.near(p.x,-p.z,Math.max(30,p.y-w.ground(p.x,-p.z)))}}}
+// any place on Earth: every mapped building within 1 km, made on the spot from open data
+export async function anywhere(T,lat,lon,{look,onsharp}={}){const[{place},{town:make},K]=await Promise.all([import('./live.js'),import('./spot.js'),json('looks.json')]);let k=K[look];if(!k){let b=1e9;for(const t of await json('towns.json')){const d=Math.hypot(t.y-lat,t.x-lon);if(K[t.id]&&d<b){b=d;k=K[t.id]}}}
+ let w,late;const R=await place({la:lat,lo:lon,k},{onsharp:g=>{w?w.repaint(g):late=g;onsharp?.()}});w=await make({T,id:'live',st:k.st,lh:k.lh,coarse:false,RE,data:R});if(late)w.repaint(late);const g=new T.Group;g.add(w.G);g.rotation.x=-Math.PI/2;g.name=lat+', '+lon;w.near(0,0,900);
+ return{group:g,lat,lon,sources:'Overture Maps (ODbL), OpenStreetMap contributors, Terrarium tiles, '+(R.air||'Contains modified Copernicus Sentinel data '+(R.date||'').slice(0,4)),buildings:w.buildings,trees:w.trees,ground:(x,z)=>w.ground(x,-z),update:c=>{const p=c.position;w.near(p.x,-p.z,Math.max(30,p.y-w.ground(p.x,-p.z)))}}}
 export async function country(T,id,{tall=3,scale=1}={}){const l=(await json('lands.json')).find(l=>l.id==id);if(!l)throw Error('No country called '+id);
  const[t,b]=await Promise.all([texture(T)(`land/${id}.jpg`),bytes(`land/${id}.bin`)]),u=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),{nx,ny}=l,n=nx*ny,h=new Float32Array(n);
  for(let i=0,k=0;i<ny;i++)for(let j=0,v=0;j<nx;j++,k++){v=v+(u[k]|u[k+n]<<8)<<16>>16;h[k]=v}

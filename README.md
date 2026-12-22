@@ -1,5 +1,7 @@
 # Open Earth 3D
 
+**Every mapped building on Earth, in 3D.** Zoom in on any country, press *See every building here in 3D*, or search an address, a city or coordinates. The viewer streams the buildings, streets, lakes and ground heights around that point from open map archives, and builds the next 2 km as you move on.
+
 A free 3D globe. So far: 75 detailed city tiles (central San Francisco, the Golden Gate, Alcatraz, Angel Island) with measured buildings and trees, moving traffic and street view; 34 landmarks around the world; 215 countries and places as 3D relief, with a 3D town of real buildings and trees in 211 of them; live weather and air quality from NOAA forecasts; search by address, place or coordinates; and a night side that follows the real sun.
 
 Paris has a 2 x 2 km town around the Eiffel Tower, from the French mapping agency's open laser scan, building map and aerial photo: 4,376 buildings (98% with laser-measured heights), trees, the Seine and its bridges. Attic shapes, stone fronts, windows, balconies and bridge arches are drawn. One block by the river is blurred in the official photo, and stays that way here.
@@ -8,7 +10,9 @@ In Paris, streets, pavements, lawns and crossings are drawn sharp close up over 
 
 Each of the nine places has one 3D town (2 x 2 km) with buildings, trees and street view: Squamish, Kitty Hawk, Sitka, Tizimín, Ollantaytambo, Shirakawa-go, Trinidad, Nassau and Key West. Outlines and trees are mapped from real data. Laser scans give roofs, heights and trees in Squamish, Kitty Hawk and Key West. In Cuba, Peru, Mexico and the Bahamas most heights are measured from satellites. In Sitka about a quarter are estimated, and in Shirakawa-go nearly all. Wall colours, windows, doors and small roof parts are drawn. Traffic, boats and people are drawn too, not live. `pipeline/towns/` builds them.
 
-201 more countries and territories have a town made automatically from the same kind of data (`pipeline/world-towns/`), 2 x 2 km each. It is one town per country, not every building in the country. Outlines, streets and trees are mapped. Heights are measured from satellites in 94 of them (Google Open Buildings); elsewhere they come from OpenStreetMap or are estimated from size. Roof shapes, colours and windows are drawn in a regional style. The ground is a 10 m satellite photo, so it is soft close up.
+201 more countries and territories have a town made automatically from the same kind of data (`pipeline/world-towns/`), 2 x 2 km each. These are the ready-made ones, with tree and height measurements; live places cover the rest. Outlines, streets and trees are mapped. Heights are measured from satellites in 94 of them (Google Open Buildings); elsewhere they come from OpenStreetMap or are estimated from size. Roof shapes, colours and windows are drawn in a regional style. The ground is a 10 m satellite photo sharpened 4x with Real-ESRGAN, so it is still soft close up.
+
+Live places (`viewer/live.js`) show every building in Overture Maps (OpenStreetMap, Microsoft, Google and others). Places nobody has mapped yet stay empty. Heights are mapped where the data has them, taken from the number of floors, or estimated from size; roofs, windows and colours are drawn in a regional style. Trees are mapped, or placed on dark green spots in the photo and inside mapped woods. The photo is the clearest recent Sentinel-2 image (10 m), sharpened 4x in your browser with Real-ESRGAN; the added detail is a guess, the colours are kept. In France it is the IGN aerial photo and in the United States the USGS one, when their servers answer.
 
 Open it: https://gomleksiz.github.io/open-earth-3d/
 
@@ -26,13 +30,14 @@ A three.js scene (1 unit is 1 metre, y is up):
 
 ```js
 import * as THREE from 'three';
-import { list, town, country } from 'https://gomleksiz.github.io/open-earth-3d/viewer/stream.js';
+import { list, town, country, anywhere } from 'https://gomleksiz.github.io/open-earth-3d/viewer/stream.js';
 scene.add((await town(THREE, 'germany')).group);
 scene.add((await country(THREE, 'nepal', { tall: 3 })).group);
+scene.add((await anywhere(THREE, -23.5505, -46.6333)).group); // every mapped building around any point
 console.log(await list()); // every country and town
 ```
 
-Links: `?town=ID`, `?country=ID`, `?town=ID&v=x,y,distance,turn,tilt`, `?country=ID&at=lat,lon,distance`; add `embed=1` to hide the menus. For heavy traffic, copy the `viewer/` folder to your own server. Keep the credits in [LICENSE.md](LICENSE.md).
+Links: `?town=ID`, `?country=ID`, `?town=ID&v=x,y,distance,turn,tilt`, `?country=ID&at=lat,lon,distance`, `?live=lat,lon`; add `embed=1` to hide the menus. For heavy traffic, copy the `viewer/` folder to your own server. Keep the credits in [LICENSE.md](LICENSE.md).
 
 ## Files
 

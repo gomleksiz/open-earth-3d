@@ -8,8 +8,8 @@ from scipy import ndimage as nd
 from scipy.spatial import Delaunay
 from skimage.segmentation import watershed
 g=np.load('sf/g.npz'); m=np.load('sf/m.npz'); H,R=float(g['H']),float(g['R']); dtm=g['dtm']; bld=m['bld']; d=m['d']; N=len(d); t0=time.time()
-import os; ti,tj=map(int,os.path.basename(os.getcwd()).split('_')); K=int(os.environ.get('RING',1)); HC=230.; CL=shapely.box(-HC,-HC,HC,HC)
-cut=lambda q:(q[:,0]>HC-.01)&(ti==K)|(q[:,0]<.01-HC)&(ti==-K)|(q[:,1]>HC-.01)&(tj==K)|(q[:,1]<.01-HC)&(tj==-K)   # outer rim of the whole model
+import os; ti,tj=map(int,os.path.basename(os.getcwd()).split('_')); rim=lambda a,b:not os.path.isdir(f'../{ti+a}_{tj+b}'); HC=230.; CL=shapely.box(-HC,-HC,HC,HC)
+cut=lambda q:(q[:,0]>HC-.01)&rim(1,0)|(q[:,0]<.01-HC)&rim(-1,0)|(q[:,1]>HC-.01)&rim(0,1)|(q[:,1]<.01-HC)&rim(0,-1)   # outer rim: no tile next door
 d=np.where(bld,d,dtm); rg=nd.maximum_filter(d,3)-nd.minimum_filter(d,3); edge=(rg>1.1)
 wide=nd.binary_opening(edge&bld,iterations=3); free=nd.binary_closing(wide,iterations=8)&bld            # steep curved shapes: domes, spires
 lf,n=nd.label(free); sz=np.bincount(lf.ravel()); free=(sz>400)[lf]&free
@@ -59,7 +59,7 @@ def zat(i,x,y):
     if k=='p': return o[0]*u+o[1]*v+o[2]
     z,a,c=o; return nd.map_coordinates(z,[v-a,u-c],order=1,mode='nearest')
 RV=[];RF=[];W=[];nv=0;flat=0
-gmin=nd.minimum_filter(dtm,9)
+gmin=nd.minimum_filter(dtm,9); DK=np.load('sf/g.npz'); DK=nd.binary_dilation(DK['deck'],iterations=3) if 'deck' in DK and DK['deck'].any() else np.zeros(dtm.shape,bool)      # viaducts have no windows
 def dens(c,s):
     o=[]
     for a,b in zip(c[:-1],c[1:]): n=max(1,int(np.ceil(np.hypot(*(b-a))/s))); o.append(a+(b-a)*np.arange(n)[:,None]/n)
@@ -91,6 +91,6 @@ for i,p in E:
                 if kk==i: continue
                 lo=np.array([gmin[ij(q[s+e:s+e+1,0]+nx,q[s+e:s+e+1,1]+ny)][0]-.5 for e in(0,1)]) if kk<0 else np.array([zat(kk,q[s+e:s+e+1,0],q[s+e:s+e+1,1])[0]-.25 for e in(0,1)])
                 if (zt[s:s+2]-lo).max()<.3: continue
-                lo=np.minimum(lo,zt[s:s+2]); W.append([*q[s],lo[0],zt[s],*q[s+1],lo[1],zt[s+1],u[s],u[s+1],0 if ed[s] or (fr and ln<7) else ln,gr,nx,ny])
+                lo=np.minimum(lo,zt[s:s+2]); W.append([*q[s],lo[0],zt[s],*q[s+1],lo[1],zt[s+1],u[s],u[s+1],0 if ed[s] or (fr and ln<7) or DK[ij(mid[s:s+1,0]-nx*.4,mid[s:s+1,1]-ny*.4)][0] else ln,gr,nx,ny])
 RV=np.concatenate(RV); RF=np.concatenate(RF); W=np.array(W,'f4')
 print('planar',flat,'roof tris',len(RF),'wall quads',len(W),round(time.time()-t0,1),'s'); np.savez('sf/b.npz',rv=RV.astype('f4'),rf=RF.astype('i4'),W=W)

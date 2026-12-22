@@ -2,7 +2,11 @@ import urllib.request,urllib.parse,json,io,sys
 from concurrent.futures import ThreadPoolExecutor as E
 from PIL import Image
 U='https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/'
-def get(p,q): return urllib.request.urlopen(U+p+'?'+urllib.parse.urlencode(q),timeout=55).read()
+def get(p,q):
+    for k in range(5):
+        try: return urllib.request.urlopen(U+p+'?'+urllib.parse.urlencode(q),timeout=40).read()
+        except Exception as e: err=e
+    raise err
 cx,cy=551215.8,4181487.6
 q=json.loads(get('query',dict(geometry=f'{cx},{cy}',geometryType='esriGeometryPoint',inSR=32610,spatialRel='esriSpatialRelIntersects',where='Category=1',outFields='Name,Year,agency,resolution_value,resolution_units,acquisition_date,band_count,LowPS',returnGeometry='false',f='json')))
 for f in q.get('features',[]): print(f['attributes'])

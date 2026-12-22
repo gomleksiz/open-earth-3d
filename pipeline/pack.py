@@ -38,7 +38,8 @@ add('c',np.c_[q(C[:,:3]),(np.round(C[:,3]*100)+256*np.round(hr*100)).astype('<i2
 # street view: 2 m grid of ground height (cm) and distance to the nearest building (1/4 m)
 o=int((H-HC)/R)+4; tk=np.ones((N,N),bool); tk[((H-T[:,1])/R).astype(int).clip(0,N-1),((T[:,0]+H)/R).astype(int).clip(0,N-1)]=False
 cl=nd.distance_transform_edt(~m['bld'])*R; tr=nd.distance_transform_edt(tk)*R<1.8; g2=lambda a:a[o:o+230*8:8,o:o+230*8:8]
-add('gh',np.round((g2(dtm)-z0)*100).astype('<i2').ravel()); add('cl',(g2(cl)*4).clip(0,255).astype('u1').ravel())
+add('gh',np.round((g2(dtm)-z0)*100).astype('<i2').ravel()); water=g2(g['water']) if 'water' in g else False      # street view does not walk on water
+add('cl',(np.where(water,0,g2(cl))*4).clip(0,255).astype('u1').ravel())
 a=np.asarray(Image.open('sf/color.png').convert('RGB').resize((230,230),4)).astype('f4'); r_,g_,b_=a[...,0],a[...,1],a[...,2]
 add('rd',(255*(1-nd.uniform_filter(((b_<.66*np.maximum(r_,g_))&(g_>.7*r_)|g2(g['veg'])).astype('f4'),3))*~g2(tr)).astype('u1').ravel())     # paved, not planted
 open('site/city.bin','wb').write(blob)

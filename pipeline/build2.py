@@ -1,3 +1,4 @@
+import sys; sys.path.insert(0,'../../code'); from area import D as AR; TM=AR.get('maxtree',32)
 import numpy as np, fast_simplification as fs, trimesh, json
 from scipy import ndimage as nd
 from skimage.segmentation import watershed
@@ -20,7 +21,7 @@ for t,sl in enumerate(nd.find_objects(L),1):
     if sl is None: continue
     q=L[sl]==t; n=q.sum(); hh=h[sl][q]; i,j=np.nonzero(q); w=np.linalg.eigvalsh(np.cov(np.c_[i,j].T)+1e-6*np.eye(2))**.5*R if n>3 else [0,0]
     D=dist[sl][q]; G=gd[sl][q]; top=np.percentile(hh,95)
-    face=np.median(D)<3 and (np.mean(G<.05)>.6 or (w[0]<.75 and top>6)) or (top>13 and np.mean(D<1.5)>.12 and np.mean(G)<.12); thin=(w[0]<.45 and top>5) or top>11*max(w[1],.1)*1.6 or top>32 or (top>17 and D.min()<1 and n*R*R<90)
+    face=np.median(D)<3 and (np.mean(G<.05)>.6 or (w[0]<.75 and top>6)) or (top>13 and np.mean(D<1.5)>.12 and np.mean(G)<.12); thin=(w[0]<.45 and top>5) or top>11*max(w[1],.1)*1.6 or top>TM or (top>17 and D.min()<1 and n*R*R<90)
     if face: bad[t]=up[t]=True
     elif thin or n<20: bad[t]=True
 print('rejected as facade',up.sum(),'as poles/scaffold',(bad&~up).sum())
@@ -57,7 +58,11 @@ for t in range(len(pk)):
     r=np.percentile(np.hypot(cc[:,0]-x,cc[:,1]-y),92)
     if max(abs(x),abs(y))>=230: continue
     trees.append([x,y,gz,top,max(base,1.),r]); C.append(np.c_[cc,np.full(len(cc),vs*.95),np.full(len(cc),len(trees)-1)])
-trees=np.array(trees); C=np.concatenate(C); print('trees',len(trees),'leaf clusters',len(C),'heights',np.percentile(trees[:,3],[5,50,95]))
+trees=np.array(trees); C=np.concatenate(C);
+LIM=280000
+if len(C)>LIM:      # dense forest: fewer, larger clusters
+    f=LIM/len(C); print('thinned from',len(C)); C=C[np.sort(rng.permutation(len(C))[:LIM])]; C[:,3]*=f**-.42
+print('trees',len(trees),'leaf clusters',len(C),'heights',np.percentile(trees[:,3],[5,50,95]))
 np.savez('sf/m.npz',bld=bld,d=d.astype('f4'),tv=tv,tf=tf,trees=trees,C=C.astype('f4'))
 
 print('removed as not foliage',len(drop),drop)

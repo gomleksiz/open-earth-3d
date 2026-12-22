@@ -16,4 +16,4 @@ for id,n,pl,la,lo,up,lift,clip in S:
     tone(Image.open(f'lm_s2/{id}.png')).save(f'site/lm/{id}-0.jpg',quality=86)
     if os.path.exists(f'lm_s2/{id}_sr.png'): tone(Image.open(f'lm_s2/{id}_sr.png')).save(f'site/lm/{id}-1.jpg',quality=86)
 open('site/sites.json','w').write('[\n'+',\n'.join(json.dumps(o,separators=(',',':')) for o in out)+'\n]')
-cx,cy=551210,4181480; P=json.load(open('site/patches.json')); P['mid']=grid(32610,37.7793,-122.4184,cx-1230,cy-1230,2460); json.dump(P,open('site/patches.json','w'))
+cx,cy=551210,4181480; P=json.load(open('site/patches.json')); P['mid']=grid(32610,37.7793,-122.4184,cx-1845,cy-1845,3690); json.dump(P,open('site/patches.json','w'))

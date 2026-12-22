@@ -1,6 +1,6 @@
 # Licence
 
-**San Francisco 3D models (`models/`) and pipeline code (`pipeline/`):** dedicated to the public domain under
+**City and terrain 3D models (`models/`) and pipeline code (`pipeline/`):** dedicated to the public domain under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Copy, change, sell or use them for anything; no credit needed.
 They come only from public-domain sources: USGS 3DEP lidar and USDA NAIP aerial photography.
 
@@ -10,7 +10,7 @@ They come only from public-domain sources: USGS 3DEP lidar and USDA NAIP aerial 
 |---|---|---|
 | `lm/*.json` (34 landmarks) | Models made with AI for this project; textures drawn by code, no photos | CC0 1.0, see the note below |
 | `lm/*.jpg`, `wide.jpg` | Copernicus Sentinel-2 | Commercial use allowed; keep the notice "Contains modified Copernicus Sentinel data 2025-2026" |
-| `city/*.jpg`, `mid.jpg`, `near.jpg` | USDA NAIP via USGS | Public domain |
+| `city/*.jpg`, `mid.jpg`, `mid2.jpg`, `near.jpg` | USDA NAIP via USGS | Public domain |
 | `globe.jpg` | NASA Blue Marble | Free to reuse; NASA asks for credit and no implied endorsement |
 | `places.json` | Natural Earth | Public domain |
 | `three.module.min.js`, `GLTFLoader.js`, `BufferGeometryUtils.js` | three.js | MIT; keep its notice |

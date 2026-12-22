@@ -1,0 +1,10 @@
+// do the trucks drive? trucks.js root W H
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');const [,,root,W,H]=process.argv;const mt={html:'text/html',js:'text/javascript',json:'application/json',jpg:'image/jpeg'};
+http.createServer((q,r)=>{const f=path.join(root,q.url=='/'?'index.html':q.url);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':mt[f.split('.').pop()]||'x/y'});r.end(fs.readFileSync(f))}).listen(0,async function(){
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:+W,height:+H}});p.on('pageerror',e=>{console.log('ERR',e.stack);process.exit(1)});
+await p.goto('http://localhost:'+this.address().port);await p.waitForFunction('window.READY',null,{timeout:45000});
+const pos=()=>p.evaluate(()=>{const m=VIEW.traffic.children[0];return m?[0,1,2,3].map(i=>[...m.instanceMatrix.array.slice(i*16+12,i*16+15)].map(v=>+v.toFixed(1))):null});
+await p.evaluate(()=>VIEW.at({x:-5190,y:3480,z:38,d:140,a:-.5,p:1.2}));await p.waitForFunction('VIEW.traffic.children.length>0&&VIEW.props.children.length>1',null,{timeout:40000});await p.waitForTimeout(6000);
+const a=await pos(),t0=Date.now();await p.waitForTimeout(2000);const c=await pos(),dt=(Date.now()-t0)/1000;console.log('start',JSON.stringify(a));a.forEach((v,i)=>console.log('truck',i,'moved',Math.hypot(v[0]-c[i][0],v[1]-c[i][1]).toFixed(1),'m in',dt.toFixed(1),'s, heading north',c[i][1]>v[1]));
+const V={near:null,bridge:{x:-5290,y:4500,z:52,d:230,a:-.6,p:1.25},north:{x:-5400,y:5690,z:45,d:200,a:.8,p:1.15}};for(const k in V){if(V[k])await p.evaluate(o=>VIEW.at(o),V[k]);await p.evaluate(()=>{const m=VIEW.traffic.children[0].instanceMatrix.array;const s=VIEW.S;let q=[1e9];for(let i=0;i<m.length/16;i++){const d=Math.hypot(m[i*16+12]-s.x,m[i*16+13]-s.y);if(d<q[0])q=[d,m[i*16+12],m[i*16+13],m[i*16+14]]}VIEW.at({x:q[1],y:q[2],z:q[3]+2,d:90})});await p.waitForTimeout(1500);await p.screenshot({path:`shots/t_${k}.png`,timeout:60000})}
+await b.close();process.exit()});

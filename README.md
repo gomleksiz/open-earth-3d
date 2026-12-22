@@ -1,13 +1,14 @@
 # Open Earth 3D
 
-A free 3D globe. So far: 75 detailed city tiles (central San Francisco, the Golden Gate, Alcatraz, Angel Island) with measured buildings and trees, moving traffic and street view; 34 landmarks around the world; nine places as 3D relief (Canada, United States, Alaska, Mexico, Peru, Japan, Cuba, the Bahamas, Florida); live weather from the NOAA forecast; and a night side that follows the real sun.
+A free 3D globe. So far: 75 detailed city tiles (central San Francisco, the Golden Gate, Alcatraz, Angel Island) with measured buildings and trees, moving traffic and street view; 34 landmarks around the world; nine places as 3D relief (Canada, United States, Alaska, Mexico, Peru, Japan, Cuba, the Bahamas, Florida); live weather and air quality from NOAA forecasts; search by address, place or coordinates; and a night side that follows the real sun.
 
-Each of the nine places has one 3D town (2 x 2 km) with buildings, trees and street view: Squamish, Kitty Hawk, Sitka, Tizimín, Ollantaytambo, Shirakawa-go, Trinidad, Nassau and Key West. Outlines and trees are mapped from real data. Building heights are measured or mapped where a source has them and estimated for the rest; colours, windows and roof shapes are drawn. `pipeline/towns/` builds them.
+Each of the nine places has one 3D town (2 x 2 km) with buildings, trees and street view: Squamish, Kitty Hawk, Sitka, Tizimín, Ollantaytambo, Shirakawa-go, Trinidad, Nassau and Key West. Outlines and trees are mapped from real data. Laser scans give roofs, heights and trees in Squamish, Kitty Hawk and Key West. In Cuba, Peru, Mexico and the Bahamas most heights are measured from satellites. In Sitka about a quarter are estimated, and in Shirakawa-go nearly all. Wall colours, windows, doors and small roof parts are drawn. Traffic and people are drawn too, not live. `pipeline/towns/` builds them.
 
 Open it: https://gomleksiz.github.io/open-earth-3d/
 
 - `viewer/` serve this folder with any web server (`python3 -m http.server`) and open it
 - `models/` GLB files in metres, y up; open in Blender, Unity, Unreal or Godot. Buildings for the first nine tiles, vehicles, signs, houses and trains; trees for Civic Center only (run `glb.py <outdir> trees` for the rest)
+- `models/vehicles/` cars, emergency vehicles, trucks, a motorcycle and a person; `pipeline/people.mjs` builds the newer ones
 - `pipeline/` the code that builds everything from public data
 - `tests/` browser checks (Playwright)
 
@@ -33,6 +34,12 @@ Landmarks: `sites.py` lists position and facing (facings are approximate); `s2si
 Peru, Cuba, the Bahamas, Florida, Alaska, Mexico, Japan, the United States and Canada as real 3D relief on the globe.
 Heights come from hand-made relief models (3 to 4 km between points on the larger maps), checked against the Copernicus DEM.
 The model smooths sharp summits, so famous peaks are raised to their known height. Mountains are drawn 3 times taller by default; a switch shows the real height.
+## Search
+
+Coordinates work in any common form (`37.77, -122.42`, `37°46'29"N 122°25'10"W`, a map link). Street addresses for all of San Francisco, Sitka, Key West and Kitty Hawk are stored with the page (`pipeline/addresses/`). For the rest of the world the page offers a lookup in OpenStreetMap through Photon, and only sends the text when someone picks it.
+
+## Building the country maps
+
 `pipeline/land_fetch.py` gets colours and heights, `land_make.py` builds a map, `land_list.py` writes the menu.
 
 ## What is measured and what is estimated

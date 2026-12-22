@@ -1,8 +1,8 @@
 # Licence
 
-**City and terrain 3D models (`models/`) and pipeline code (`pipeline/`):** dedicated to the public domain under
+**3D models (`models/`) and pipeline code (`pipeline/`):** dedicated to the public domain under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Copy, change, sell or use them for anything; no credit needed.
-They come only from public-domain sources: USGS 3DEP lidar and USDA NAIP aerial photography.
+The city models come only from public-domain sources: USGS 3DEP lidar and USDA NAIP aerial photography.
 
 **Viewer (`viewer/`):** also includes material that keeps its own terms.
 
@@ -14,7 +14,9 @@ They come only from public-domain sources: USGS 3DEP lidar and USDA NAIP aerial 
 | `land/*.jpg` (country maps) | ESA WorldCover Sentinel-2 composite 2021, sea from NASA Blue Marble | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): selling is fine, but keep the credit "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium" |
 | `land/*.bin` (country heights) | Terrarium terrain tiles (Mapzen/Tilezen) and Copernicus DEM GLO-90 | Free to reuse and sell with the height credits below |
 | `globe.jpg` | NASA Blue Marble | Free to reuse; NASA asks for credit and no implied endorsement |
-| `spot/*.bin`, `spot/*.jpg` (3D towns) | Building outlines and streets: Overture Maps 2026-12 with data from OpenStreetMap, Microsoft, Google and Esri; measured heights in Peru, Mexico, Cuba and the Bahamas: Google Open Buildings 2.5D Temporal; trees: Meta and WRI Global Canopy Height Map; ground: Copernicus DEM and ESA WorldCover Sentinel-2 | Outlines and streets: [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), credit "© OpenStreetMap contributors, Overture Maps Foundation"; selling is fine, but a changed version of the outline data must stay under ODbL. Heights and trees: CC BY 4.0, keep the credit |
+| `spot/*.bin`, `spot/*.jpg` (3D towns) | Building outlines and streets: Overture Maps 2026-12 with data from OpenStreetMap, Microsoft, Google and Esri; measured heights in Peru, Mexico, Cuba and the Bahamas: Google Open Buildings 2.5D Temporal; heights and trees in Squamish: Natural Resources Canada HRDEM lidar; heights and trees in Kitty Hawk and Key West: NOAA lidar 2020 and 2019 (public domain), with USDA NAIP photos (public domain); other trees: Meta and WRI Global Canopy Height Map; ground: Copernicus DEM and ESA WorldCover Sentinel-2 | Outlines and streets: [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), credit "© OpenStreetMap contributors, Overture Maps Foundation"; selling is fine, but a changed version of the outline data must stay under ODbL. Google heights and Meta trees: CC BY 4.0, keep the credit. Squamish: contains information licensed under the [Open Government Licence - Canada](https://open.canada.ca/en/open-government-licence-canada) |
+| `addr/*.json` (street addresses) | San Francisco: City of San Francisco (PDDL); Sitka and Kitty Hawk: US National Address Database; Key West: Monroe County, Florida; all through Overture Maps 2026-12 | Public domain |
+| `police.json`, `van.json`, `ambulance.json`, `fire.json`, `tow.json`, `pickup.json`, `moto.json`, `walker.json` | Built by code for this project, after simple models from the project owner | CC0 1.0 |
 | `night.jpg` | NASA "Earth's City Lights" (C. Mayhew and R. Simmon, NASA/GSFC; DMSP data from NOAA/NGDC) | Free to reuse; NASA asks for credit |
 | `truck.json`, `mixer.json`, `bus.json`, `school.json`, `car.json`, `light.json`, `stop.json` | Models by the project owner, detail added by code | CC0 1.0 |
 | `roads.json`, `signs.json` | DataSF street lines, signals, stop signs and speed limits (PDDL) | Public domain |
@@ -25,7 +27,9 @@ They come only from public-domain sources: USGS 3DEP lidar and USDA NAIP aerial 
 
 Landmark note: CC0 covers these 3D models, not rights that others may hold in the real structures or their names. Some modern ones (for example the Atomium, Burj Khalifa, Petronas Towers, Space Needle, Empire State Building, Sydney Opera House) have trademarks or design rights in some countries. Check before using a name or likeness as a brand or on merchandise.
 
-Live weather is not stored here: `weather.js` reads the NOAA GFS forecast (U.S. public domain) from NOAA's open data bucket while the page is open.
+Live weather and air quality are not stored here: `weather.js` reads the NOAA GFS and GEFS-Aerosols forecasts (U.S. public domain) from NOAA's open data buckets while the page is open.
+
+World search is not stored here either: when someone picks "Search the whole world", `search.js` sends the typed text to Photon (photon.komoot.io), a free search of OpenStreetMap. Results: © OpenStreetMap contributors, ODbL. For a busy site, run your own Photon server.
 
 Height credits for the country maps: ArcticDEM terrain data, DEM(s) created from DigitalGlobe, Inc., imagery and funded under National Science Foundation awards 1043681, 1559691 and 1542736; Canada terrain data contains information licensed under the Open Government Licence - Canada; Mexico terrain data source: INEGI, Continental relief, 2016; global ETOPO1 terrain data, U.S. National Oceanic and Atmospheric Administration; United States 3DEP and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. Copernicus DEM: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 

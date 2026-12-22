@@ -1,20 +1,9 @@
-# rotate to street grid, rasterise, segment -> sf/g.npz, sf/seg.png
+# one tile in the shared street grid: rasterise, segment -> sf/g.npz, sf/seg.png. Run inside tiles/<i>_<j>.
 import numpy as np
 from scipy import ndimage as nd
 from PIL import Image
-r=np.load('sf/r.npz'); R=.25
-h=r['dsm']-r['dtm']; gy,gx=np.gradient(nd.median_filter(r['dsm'],3)); mag=np.hypot(gx,gy)
-m=nd.binary_opening(h>6,iterations=4); e_=m&~nd.binary_erosion(m); yy,xx=np.nonzero(e_); xx=xx-xx.mean(); yy=yy-yy.mean()
-def sc(a):
-    t=np.radians(a); u=xx*np.cos(t)+yy*np.sin(t); v=-xx*np.sin(t)+yy*np.cos(t)
-    return sum((np.bincount(((q-q.min())/2).astype(int)).astype(float)**2).sum() for q in(u,v))
-A=np.arange(-44,45,.25); A=A[abs(A)>.6]; ang=A[np.argmax([sc(a) for a in A])]
-print('street-grid angle (image frame)',ang)
-P=np.load('sf/p.npy',mmap_mode='r'); H=230; N=int(2*H/R)
-P=np.asarray(P); P=P[(P[:,3]!=7)&(P[:,3]!=18)&(P[:,2]>5)]
-t=np.radians(ang); ct,st=np.cos(t),np.sin(t)   # image y is down => rotate world by +ang
-x=P[:,0]*ct-P[:,1]*st; y=P[:,0]*st+P[:,1]*ct
-M=(abs(x)<H)&(abs(y)<H); x,y,P=x[M],y[M],P[M]; z=P[:,2]; g=P[:,3]==2; nr=P[:,5]
+R=.25; H=250; N=int(2*H/R); ang=-9.   # 20 m overlap on every side; build3 trims to 230
+P=np.load('sf/p.npy'); P=P[(P[:,2]>-3)]; x,y,z=P[:,0],P[:,1],P[:,2]; g=P[:,3]==2; nr=P[:,5]
 i=((H-y)/R).astype(int).clip(0,N-1); j=((x+H)/R).astype(int).clip(0,N-1); k=i*N+j
 def fill(a): return a[tuple(nd.distance_transform_edt(np.isnan(a),return_distances=False,return_indices=True))]
 d=np.full(N*N,-np.inf,'f4'); np.maximum.at(d,k,z); d[~np.isfinite(d)]=np.nan; dsm=fill(d.reshape(N,N))

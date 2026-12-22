@@ -9,4 +9,10 @@ S=[('eiffel','Eiffel Tower','Paris, France',48.85837,2.29448,45,0,0),('arc','Arc
 ('heaven','Temple of Heaven','Beijing, China',39.88222,116.40660,0,0,0),('operahouse','Sydney Opera House','Sydney, Australia',-33.85678,151.21530,12,0,0),
 ('moai','Moai of Ahu Tongariki','Easter Island, Chile',-27.12580,-109.27694,125,0,0),('christ','Christ the Redeemer','Rio de Janeiro, Brazil',-22.95192,-43.21049,270,36,0),
 ('chichen','El Castillo, Chichen Itza','Yucatan, Mexico',20.68285,-88.56865,201,0,0),('liberty','Statue of Liberty','New York, United States',40.68925,-74.04450,320,0,0),
-('empire','Empire State Building','New York, United States',40.74844,-73.98566,29,0,0),('goldengate','Golden Gate Bridge','San Francisco, United States',37.8199,-122.4784,264.5,0,0)]
+('empire','Empire State Building','New York, United States',40.74844,-73.98566,29,0,0),('goldengate','Golden Gate Bridge','San Francisco, United States',37.8199,-122.4784,264.5,0,0),
+('machu','Machu Picchu','Cusco Region, Peru',-13.16330,-72.54560,335,84,0),('petra','The Treasury, Petra',"Ma'an, Jordan",30.32207,35.45160,245,0,1),
+('angkor','Angkor Wat','Siem Reap, Cambodia',13.41247,103.86699,90,0,1),('rushmore','Mount Rushmore','South Dakota, United States',43.87910,-103.45910,315,6,0),
+('towerbridge','Tower Bridge','London, United Kingdom',51.50550,-0.07540,292,0,0),('neuschwanstein','Neuschwanstein Castle','Bavaria, Germany',47.55757,10.74980,345,80,0),
+('notredame','Notre-Dame','Paris, France',48.85297,2.35000,27,0,1),('brandenburg','Brandenburg Gate','Berlin, Germany',52.51628,13.37770,265,0,1),
+('himeji','Himeji Castle','Himeji, Japan',34.83944,134.69389,0,0,1),('petronas','Petronas Towers','Kuala Lumpur, Malaysia',3.15790,101.71160,135,0,1),
+('needle','Space Needle','Seattle, United States',47.62051,-122.34930,0,0,1),('atomium','Atomium','Brussels, Belgium',50.89494,4.34150,330,0,1)]

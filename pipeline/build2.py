@@ -29,11 +29,16 @@ bld=bld|up[L]&(h>3); bld=nd.binary_opening(nd.binary_closing(bld,iterations=2)&(
 d=nd.grey_closing(dsm,size=5)
 med=nd.median_filter(d,5); flat=abs(d-med)<.12; d=np.where(flat,med,nd.median_filter(d,3))
 d=np.where(flat,nd.uniform_filter(np.where(flat,d,med),3)*.5+d*.5,d)
+# laser hits part-way up a wall make ragged slopes: push near-vertical cells to the roof or to the level below
+for _ in range(2):
+    e=nd.median_filter(np.where(bld,d,dtm),5); hi,lo=nd.maximum_filter(e,7),nd.minimum_filter(e,7); w=(hi-lo>3.2)&(nd.uniform_filter((nd.maximum_filter(e,3)-nd.minimum_filter(e,3)<.6).astype('f4'),17)>.5)   # only between flat levels, not on domes
+    d=np.where(w&bld,np.where(e-lo>.45*(hi-lo),hi,lo),d)
+d=np.where(w,nd.median_filter(d,5),d); bld&=d-dtm>1.8; bld=nd.binary_opening(bld,iterations=2)
 Z=np.where(bld,d,dtm-.6); q=bld|np.roll(bld,-1,1); q=(q|np.roll(q,-1,0))[:N-1,:N-1]
 # --- terrain, 1 m
-s=2; T=nd.uniform_filter(dtm,2)[::s,::s]; n=len(T); ix=np.arange(n*n).reshape(n,n); a,b,e,f=ix[:-1,:-1].ravel(),ix[:-1,1:].ravel(),ix[1:,:-1].ravel(),ix[1:,1:].ravel()
-tv=np.c_[X[::s,::s].ravel(),Y[::s,::s].ravel(),T.ravel()].astype('f4'); tf=np.r_[np.c_[a,e,b],np.c_[b,e,f]]
-tv,tf=fs.simplify(tv,tf.astype('i4'),target_count=130000)
+s=2; c0=int((H-230)/R)-2; X_,Y_,D_=[a[c0:N-c0+1,c0:N-c0+1] for a in(X,Y,nd.uniform_filter(dtm,2))]; T=D_[::s,::s]; n=len(T); ix=np.arange(n*n).reshape(n,n); a,b,e,f=ix[:-1,:-1].ravel(),ix[:-1,1:].ravel(),ix[1:,:-1].ravel(),ix[1:,1:].ravel()
+tv=np.c_[X_[::s,::s].ravel(),Y_[::s,::s].ravel(),T.ravel()].astype('f4'); tf=np.r_[np.c_[a,e,b],np.c_[b,e,f]]
+tv,tf=fs.simplify(tv,tf.astype('i4'),target_count=90000)
 P=np.load('sf/pr.npy'); i=((H-P[:,1])/R).astype(int).clip(0,N-1); j=((P[:,0]+H)/R).astype(int).clip(0,N-1)
 l=L[i,j]; hg=P[:,2]-dtm[i,j]; m=(l>0)&(hg>1.2)&(hg<h[i,j]+.3); P,l,hg=P[m],l[m],hg[m]
 o=np.argsort(l,kind='stable'); P,l,hg=P[o],l[o],hg[o]; st=np.searchsorted(l,np.arange(1,len(pk)+2))
@@ -50,6 +55,7 @@ for t in range(len(pk)):
     if len(cc)<5: continue
     x,y=np.median(cc[:,0]),np.median(cc[:,1]); ii=int(np.clip((H-y)/R,0,N-1)); jj=int(np.clip((x+H)/R,0,N-1)); gz=float(dtm[ii,jj])
     r=np.percentile(np.hypot(cc[:,0]-x,cc[:,1]-y),92)
+    if max(abs(x),abs(y))>=230: continue
     trees.append([x,y,gz,top,max(base,1.),r]); C.append(np.c_[cc,np.full(len(cc),vs*.95),np.full(len(cc),len(trees)-1)])
 trees=np.array(trees); C=np.concatenate(C); print('trees',len(trees),'leaf clusters',len(C),'heights',np.percentile(trees[:,3],[5,50,95]))
 np.savez('sf/m.npz',bld=bld,d=d.astype('f4'),tv=tv,tf=tf,trees=trees,C=C.astype('f4'))

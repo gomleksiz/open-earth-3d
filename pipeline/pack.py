@@ -3,7 +3,7 @@ import numpy as np, json, os, trimesh
 from scipy import ndimage as nd
 from PIL import Image
 g=np.load('sf/g.npz'); m=np.load('sf/m.npz'); dsm,dtm=g['dsm'],g['dtm']; H,R=float(g['H']),float(g['R']); N=len(dsm)
-z0=float(np.median(np.r_[dtm[0],dtm[-1],dtm[:,0],dtm[:,-1]]))
+z0=19.303; HC=230.; os.makedirs('site',exist_ok=True)   # shared zero level
 solid=np.where(m['bld'],dsm,dtm); b1,b2=nd.gaussian_filter(solid,10),nd.gaussian_filter(solid,40)
 def ao(v):
     i=((H-v[:,1])/R).astype(int).clip(0,N-1); j=((v[:,0]+H)/R).astype(int).clip(0,N-1); z=v[:,2]
@@ -19,7 +19,7 @@ def add(n,a):
     blob+=b'\0'*(-len(blob)%4); out[n]=[len(blob),a.size,a.dtype.str]; blob+=a.tobytes()
 B=np.load('sf/b.npz')
 for k,v,f in(('b',B['rv'],B['rf']),('t',m['tv'],m['tf'])):
-    v=v.copy(); a=ao(v); v[:,2]-=z0; add(k+'v',np.c_[q(v),(a.astype('<i2')*128)].astype('<i2')); add(k+'i',f.astype('<u4').ravel())
+    v=v.copy(); a=ao(v); v[:,2]-=z0; k=='b' and add('bn',nrm(B['rv'])); add(k+'v',np.c_[q(v),(a.astype('<i2')*128)].astype('<i2')); add(k+'i',f.astype('<u4').ravel())
 W=B['W']; n=len(W); o=np.zeros((n,4,8),'<i2')     # x y z | ao | u, wall length, height above street, wall height (cm)
 for c,(ix,iz,iu) in enumerate(((0,2,8),(4,6,9),(4,7,9),(0,3,8))):
     v=np.c_[W[:,ix],W[:,ix+1],W[:,iz]]; a=ao(v); gr=W[:,11]; v[:,2]-=z0; o[:,c,:3]=q(v); o[:,c,3]=a.astype('i2')*128; top=np.maximum(W[:,3],W[:,7])
@@ -35,8 +35,14 @@ seg=np.array(seg); seg[:,[2,5]]-=z0; add('s',seg.astype('<f4'))
 hr=((C[:,2]-T[C[:,4].astype(int),2])/T[C[:,4].astype(int),3]).clip(0,1); tint=rng.random(len(T))[C[:,4].astype(int)]
 C=C[(o:=rng.permutation(len(C)))]; hr,tint=hr[o],tint[o]; C[:,2]-=z0
 add('c',np.c_[q(C[:,:3]),(np.round(C[:,3]*100)+256*np.round(hr*100)).astype('<i2')].astype('<i2')); add('ct',(tint*255).astype('u1'))
+# street view: 2 m grid of ground height (cm) and distance to the nearest building (1/4 m)
+o=int((H-HC)/R)+4; tk=np.ones((N,N),bool); tk[((H-T[:,1])/R).astype(int).clip(0,N-1),((T[:,0]+H)/R).astype(int).clip(0,N-1)]=False
+cl=nd.distance_transform_edt(~m['bld'])*R; tr=nd.distance_transform_edt(tk)*R<1.8; g2=lambda a:a[o:o+230*8:8,o:o+230*8:8]
+add('gh',np.round((g2(dtm)-z0)*100).astype('<i2').ravel()); add('cl',(g2(cl)*4).clip(0,255).astype('u1').ravel())
+a=np.asarray(Image.open('sf/color.png').convert('RGB').resize((230,230),4)).astype('f4'); r_,g_,b_=a[...,0],a[...,1],a[...,2]
+add('rd',(255*(1-nd.uniform_filter(((b_<.66*np.maximum(r_,g_))&(g_>.7*r_)|g2(g['veg'])).astype('f4'),3))*~g2(tr)).astype('u1').ravel())     # paved, not planted
 open('site/city.bin','wb').write(blob)
-json.dump(dict(parts=out,H=H,rot=-float(g['ang']),trees=len(T),leaves=len(C),btri=len(B['rf'])+2*n),open('site/city.json','w'))
+json.dump(dict(parts=out,H=HC,rot=-float(g['ang']),z0=z0,trees=len(T),leaves=len(C),btri=len(B['rf'])+2*n),open('site/city.json','w'))
 if os.path.exists('sf/color.png'): im=Image.open('sf/color.png').convert('RGB')
 else:
     I=g['I']; I=nd.median_filter(I,3); I=(I/np.percentile(I,97)).clip(0,1)**.7; im=Image.fromarray((np.dstack([I*.95+.04,I*.94+.04,I*.9+.05])*255).clip(0,255).astype('u1'))

@@ -1,0 +1,8 @@
+// screenshots at given camera states: views.js root W H name=json ...
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');const [,,root,W,H,...V]=process.argv;const mt={html:'text/html',js:'text/javascript',json:'application/json',jpg:'image/jpeg'};
+http.createServer((q,r)=>{const f=path.join(root,q.url=='/'?'index.html':q.url);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':mt[f.split('.').pop()]||'x/y'});r.end(fs.readFileSync(f))}).listen(0,async function(){
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:+W,height:+H}});p.on('pageerror',e=>{console.log('ERR',e.message);process.exit(1)});p.on('console',m=>['error','warning'].includes(m.type())&&console.log(m.text().slice(0,300)));await p.emulateMedia({reducedMotion:'reduce'});
+await p.goto('http://localhost:'+this.address().port);await p.waitForFunction('window.READY||/Could/.test(document.getElementById("msg").textContent)',null,{timeout:45000});console.log(await p.textContent('#msg'));
+for(const v of V){const k=v.indexOf('='),t=Date.now();await p.evaluate(o=>{o.z??=ground0(o);VIEW.at(o);function ground0(o){return VIEW.ground(o.x,o.y)+(o.h||10)}},JSON.parse(v.slice(k+1)));
+ await p.waitForFunction('VIEW.S.d>2e4||VIEW.tiles.every(t=>t.g||t.bad)',null,{timeout:60000});await p.waitForTimeout(1200);await p.screenshot({path:`shots/${v.slice(0,k)}.png`,timeout:60000});console.log(v.slice(0,k),Date.now()-t,await p.evaluate('VIEW.tiles.filter(t=>t.g).length+" tiles, bad "+VIEW.tiles.filter(t=>t.bad).length'))}
+await b.close();process.exit()});

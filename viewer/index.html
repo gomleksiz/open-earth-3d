@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Open Earth 3D</title>
-<meta name="claude:search" content="Interactive 3D globe viewer. Zoom from NASA Blue Marble into a detailed 3D San Francisco Civic Center built from public lidar and aerial photos, or fly to 22 life-size 3D landmarks such as the Eiffel Tower and Taj Mahal. Search for cities, buildings or coordinates. Full-screen map with view buttons and layer toggles, similar to Google Earth but made from open data.">
+<meta name="claude:search" content="Interactive 3D globe viewer. Zoom from NASA Blue Marble into a detailed 3D model of central San Francisco (nine tiles around Civic Center) built from public lidar and aerial photos, walk its streets in street view, or fly to 34 life-size 3D landmarks such as the Eiffel Tower and Machu Picchu. Search for cities, buildings or coordinates. Full-screen map with view buttons and layer toggles, similar to Google Earth but made from open data.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
 <style>
@@ -24,18 +24,21 @@ header{pointer-events:auto;width:320px}#q{width:100%;height:44px;margin-top:10px
 #pin{position:fixed;left:0;top:0;pointer-events:none;display:none;font-size:15px;font-weight:600;text-shadow:0 0 4px #000,0 0 4px #000;white-space:nowrap}#pin::before{content:"";display:inline-block;width:14px;height:14px;margin-right:7px;border:3px solid #05070b;border-radius:50%;background:#ffd23f;vertical-align:-2px}
 #marks{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);width:min(760px,calc(100vw - 24px));max-height:50vh;overflow:auto;padding:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:2px}#marks[hidden]{display:none}#marks{background:#14171cf5}@media(max-width:600px){footer{white-space:normal;line-height:1.3;padding:6px 12px}#views{bottom:52px}#marks{bottom:110px}}
 #marks button{min-height:44px;padding:6px 12px;border:0;border-radius:7px;background:none;text-align:left;cursor:pointer;line-height:1.2}#marks button:hover{background:#f4f3ef;color:#14171c}#lmb[aria-expanded=true]{background:#ffd23f;color:#14171c}
+#walk{display:none;position:fixed;left:50%;bottom:44px;transform:translateX(-50%);width:280px;height:222px;pointer-events:none}.street #walk{display:block}.street #views,.street #marks{display:none}
+#arrows{position:absolute;left:112px;top:52px;width:56px;height:56px}#arrows button{position:absolute;inset:0;width:56px;height:56px;padding:0;border:0;border-radius:50%;cursor:pointer;pointer-events:auto;background:#14171cb8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 56'%3E%3Cpath d='M15 34l13-14 13 14' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}#arrows button:hover{background-color:#14171c}
+#up{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:44px;padding:0 16px;border:0;white-space:nowrap;cursor:pointer;pointer-events:auto}
 </style></head><body>
 <canvas id="c" tabindex="0" aria-label="3D map. Drag to orbit, scroll or pinch to zoom, right-drag or two fingers to move."></canvas>
 <header class="box"><h1>Open Earth 3D</h1><p id="msg" role="status">Loading the globe</p><input id="q" type="search" role="combobox" aria-label="Search places" aria-expanded="false" aria-controls="hits" autocomplete="off" placeholder="City, building or lat, lon"><ul id="hits" role="listbox" aria-label="Results"></ul></header><div id="pin"></div>
 <details id="layers" class="box"><summary>Layers</summary><div id="lay"></div>
 <p>Heights, buildings and trees are measured by lidar. Windows are estimated from wall size, not photographed. City names: Natural Earth. Colour comes from aerial and satellite photos; the finest texture is estimated by AI. Landmarks are detailed hand-built models at real size, placed at their real location; their facing is approximate. Leaves and branches are drawn around measured points.</p></details>
-<div id="marks" class="box" hidden></div><nav id="views" class="box" aria-label="Views"></nav><footer id="src"></footer>
+<div id="marks" class="box" hidden></div><div id="walk"><div id="arrows"></div><button id="up" class="box">Leave street view</button></div><nav id="views" class="box" aria-label="Views"></nav><footer id="src"></footer>
 <script>self.createImageBitmap=undefined</script><script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
 <script type="module">
 import * as T from 'three';
 import{GLTFLoader}from'./GLTFLoader.js';
 {
-const $=i=>document.getElementById(i),cv=$('c'),RE=6371000,LA=37.7793*Math.PI/180,LO=-122.4184*Math.PI/180;
+const HOME='3D detail: central San Francisco',$=i=>document.getElementById(i),cv=$('c'),RE=6371000,LA=37.7793*Math.PI/180,LO=-122.4184*Math.PI/180;
 const coarse=matchMedia('(pointer:coarse)').matches,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const gl=new T.WebGLRenderer({canvas:cv,antialias:true});gl.setPixelRatio(Math.min(devicePixelRatio,coarse?1.5:2));
 gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFSoftShadowMap;gl.shadowMap.autoUpdate=false;gl.toneMapping=T.NoToneMapping;
@@ -55,26 +58,31 @@ function globe(t){const n=180,m=360,p=[],nn=[],uv=[],ix=[],sa=Math.sin(LA),ca=Ma
  for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){const la=Math.PI/2-i/n*Math.PI,d=j/m*2*Math.PI-Math.PI-LO,x=Math.cos(la)*Math.sin(d),q=Math.cos(la)*Math.cos(d),s=Math.sin(la),
   y=ca*s-sa*q,z=ca*q+sa*s;p.push(x*RE,y*RE,z*RE-RE);nn.push(x,y,z);uv.push(j/m,1-i/n);if(i<n&&j<m){const a=i*(m+1)+j,b=a+m+1;ix.push(a,b,a+1,a+1,b,b+1)}}
  return geo(p,nn,uv,ix,t,0,0)}
+let RL=null;const ground=(x,y)=>{const e=cell(x,y);if(e)return e.z;if(!RL)return 0;const n=RL.n,p=RL.p,L=(n-1)*3,u=(x*10-p[0])/(p[L]-p[0])*(n-1),v=(y*10-p[1])/(p[p.length-2]-p[1])*(n-1);if(!(u>0&&v>0&&u<n-1&&v<n-1))return 0;const i=v|0,j=u|0,a=u-j,b=v-i,z=(i,j)=>RL.z[i*n+j]/10;
+ return(z(i,j)*(1-a)+z(i,j+1)*a)*(1-b)+(z(i+1,j)*(1-a)+z(i+1,j+1)*a)*b};
 function geo(p,nn,uv,ix,t,o,f,to=earth){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(nn,3));
  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);const m=new T.Mesh(g,skin(t,o,f));m.renderOrder=o-10;m.frustumCulled=false;to.add(m);wake();return m}
 function patch(p,t,o,to){const n=Math.round(Math.sqrt(p.length/3)),nn=[],uv=[],ix=[];
  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const k=(i*n+j)*3;nn.push(p[k]/RE,p[k+1]/RE,1+p[k+2]/RE);uv.push(j/(n-1),1-i/(n-1));if(i<n-1&&j<n-1){const a=i*n+j,b=a+n;ix.push(a,b,a+1,a+1,b,b+1)}}
  return geo(p,nn,uv,ix,t,o,.06,to)}
 // ---------- city
-const sun=new T.DirectionalLight(0xfff1dc,2.9);sun.position.set(-330,-420,430);sun.castShadow=true;sun.shadow.mapSize.setScalar(coarse?2048:4096);
-Object.assign(sun.shadow.camera,{left:-340,right:340,top:340,bottom:-340,near:10,far:1300});sun.shadow.bias=-.001;sun.shadow.normalBias=.9;
+const sun=new T.DirectionalLight(0xfff1dc,2.9);sun.castShadow=true;sun.shadow.mapSize.setScalar(coarse?2048:4096);
+sun.shadow.bias=-.001;let sh=null;
+function shade(){const r=T.MathUtils.clamp(S.d*.8,180,1050);if(sh&&!sh.d&&Math.hypot(S.x-sh.x,S.y-sh.y)<r*.25&&r<sh.r*1.05&&r>sh.r*.55)return;sh={x:S.x,y:S.y,r:Math.min(1050,r*1.25)};const q=sh.r,D=q*1.7+250;   // shadows are redrawn only when the view has moved enough
+ sun.target.position.set(S.x,S.y,S.z);sun.position.set(S.x-.48*D,S.y-.61*D,S.z+.63*D);Object.assign(sun.shadow.camera,{left:-q,right:q,top:q,bottom:-q,near:10,far:D*2.2});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=q/380;gl.shadowMap.needsUpdate=true}
+
 city.add(sun,sun.target,new T.HemisphereLight(0xcfe2ff,0x9a8f80,1.5));
-const U={map:{value:null},img:{value:1},H:{value:230},win:{value:1}};
-function solid(wall){const m=new T.MeshLambertMaterial({flatShading:true});m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
- s.vertexShader='attribute float ao;varying vec3 vL;varying float vA;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvL=position/128.;vA=ao/32640.;');
- s.fragmentShader='uniform sampler2D map;uniform float img,H;varying vec3 vL;varying float vA;\n'+s.fragmentShader.replace('#include <map_fragment>',
+const U={img:{value:1},H:{value:230},win:{value:1}};
+function solid(wall,map){const m=new T.MeshLambertMaterial({flatShading:true});const nv=wall?'varying vec3 vN;':'';m.customProgramCacheKey=()=>wall?'roof':'ground';m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,{map:{value:map}});
+ s.vertexShader=nv+(wall?'attribute vec2 bn;':'')+'attribute float ao;varying vec3 vL;varying float vA;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvL=position/128.;vA=ao/32640.;'+(wall?'vN=normalMatrix*vec3(bn,.12);':''));
+ s.fragmentShader=nv+'uniform sampler2D map;uniform float img,H;varying vec3 vL;varying float vA;\n'+(wall?s.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(mix(normalize(vN),normal,smoothstep(.35,.75,abs(fn.z))));'):s.fragmentShader).replace('#include <map_fragment>',
  `vec3 fn=normalize(cross(dFdx(vL),dFdy(vL)));vec3 cc=texture2D(map,vL.xy/(2.*H)+.5).rgb;vec3 st=vec3(.60,.56,.49);
-  ${wall?'cc=mix(mix(cc,st,.88),cc,smoothstep(.45,.85,abs(fn.z)));':''}diffuseColor.rgb=mix(vec3(.62),cc,img)*mix(.45,1.,vA);`)};return m}
+  ${wall?'vec3 lo=texture2D(map,vL.xy/(2.*H)+.5,4.).rgb;lo*=.52/max(dot(lo,vec3(.33)),.16);cc=mix(mix(st,lo,.4),cc,smoothstep(.5,.85,abs(fn.z)));':''}diffuseColor.rgb=mix(vec3(.62),cc,img)*mix(.45,1.,vA);`)};return m}
 // windows are estimated from wall size: 3.7 m floors, bays about 3 m wide
-function walls(){const m=new T.MeshLambertMaterial({flatShading:true});m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
+function walls(map){const m=new T.MeshLambertMaterial({flatShading:true});m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,{map:{value:map}});
  s.vertexShader='attribute float ao;attribute vec4 wd;varying vec3 vL;varying float vA;varying vec4 vD;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvL=position/128.;vA=ao/32640.;vD=wd/100.;');
  s.fragmentShader='uniform sampler2D map;uniform float img,H,win;varying vec3 vL;varying float vA;varying vec4 vD;\n'+s.fragmentShader.replace('#include <map_fragment>',
- `vec3 rc=texture2D(map,vL.xy/(2.*H)+.5,3.).rgb;vec3 cc=mix(vec3(.62),mix(vec3(.60,.55,.47),rc,.25),img);
+ `vec3 rc=texture2D(map,vL.xy/(2.*H)+.5,5.).rgb;vec3 cc=mix(vec3(.62),mix(vec3(.60,.55,.47),rc,.25),img);
   float L=vD.y,ht=vD.w,fl=floor(max(ht-1.2,0.)/3.7),bays=floor((L-1.2)/3.);
   if(win>.5&&L>4.&&fl>0.&&bays>0.){float bw=(L-1.2)/bays,fh=(ht-1.2)/fl;vec2 c=vec2((vD.x-.6)/bw,vD.z/fh),f=fract(c),w=fwidth(c)+1e-4;float gnd=step(c.y,1.);
    vec2 lo=mix(vec2(.27,.24),vec2(.14,.08),gnd),hi=mix(vec2(.73,.80),vec2(.86,.78),gnd);
@@ -85,35 +93,45 @@ function walls(){const m=new T.MeshLambertMaterial({flatShading:true});m.onBefor
    float r=fract(sin(dot(floor(c)+floor(vL.xy*.02),vec2(12.99,78.23)))*43758.);vec3 gl=mix(vec3(.05,.065,.08),vec3(.17,.21,.25),r*.6+.4*f.y);cc=mix(cc,mix(gl,cc*.7,mu*.7),g);
    float band=1.-smoothstep(.02,.04+w.y,abs(f.y-.02));cc*=1.-.12*band*(1.-fade)*in_;}
   diffuseColor.rgb=cc*mix(.45,1.,vA);`)};return m}
-const layers={};
-function build(j,buf,map){map.flipY=true;U.map.value=map;U.H.value=j.H;city.rotation.z=j.rot*Math.PI/180;
- const A={'<i2':Int16Array,'<u4':Uint32Array,'<f4':Float32Array,'|u1':Uint8Array},g=n=>{const[o,l,t]=j.parts[n];return new A[t](buf,o,l)};
+const layers={Buildings:[],Trees:[],Ground:[]},tiles=[],shown={Buildings:true,Trees:true,Ground:true};
+// each tile is 460 m square; tiles load nearest first and phones keep only a few
+function build(t,buf,map){const j=t.m,root=t.g=new T.Group();t.gh=new Int16Array(buf,...j.parts.gh.slice(0,2));t.cl=new Uint8Array(buf,...j.parts.cl.slice(0,2));t.rd=new Uint8Array(buf,...j.parts.rd.slice(0,2));root.position.set(t.i*460,t.j*460,0);city.add(root);t.map=map;
+ const A={'<i2':Int16Array,'<u4':Uint32Array,'<f4':Float32Array,'|u1':Uint8Array},g=n=>{const[o,l,t]=j.parts[n];return new A[t](buf,o,l)},put=(n,G)=>{G.visible=shown[n];G.name=n;layers[n].push(G);root.add(G);return G};
  for(const[k,n]of[['t','Ground'],['b','Buildings']]){const q=new T.BufferGeometry(),ib=new T.InterleavedBuffer(g(k+'v'),4);
-  q.setAttribute('position',new T.InterleavedBufferAttribute(ib,3,0));q.setAttribute('ao',new T.InterleavedBufferAttribute(ib,1,3));q.setIndex(new T.BufferAttribute(g(k+'i'),1));
-  const m=new T.Mesh(q,solid(k=='b'));m.scale.setScalar(1/128);m.castShadow=k=='b';m.receiveShadow=true;m.frustumCulled=false;const G=new T.Group();G.add(m);city.add(G);layers[n]=G}
+  q.setAttribute('position',new T.InterleavedBufferAttribute(ib,3,0));q.setAttribute('ao',new T.InterleavedBufferAttribute(ib,1,3));if(k=='b')q.setAttribute('bn',new T.BufferAttribute(g('bn'),2,true));q.setIndex(new T.BufferAttribute(g(k+'i'),1));
+  const m=new T.Mesh(q,solid(k=='b',map));m.scale.setScalar(1/128);m.castShadow=k=='b';m.receiveShadow=true;const G=put(n,new T.Group);G.add(m);if(k=='b')t.b=G}
  {const q=new T.BufferGeometry(),w=g('w'),ib=new T.InterleavedBuffer(w,8),n=w.length/8,ix=new Uint32Array(n*1.5);for(let i=0,k=0;i<n;i+=4)for(const e of[0,1,2,0,2,3])ix[k++]=i+e;
   q.setAttribute('position',new T.InterleavedBufferAttribute(ib,3,0));q.setAttribute('ao',new T.InterleavedBufferAttribute(ib,1,3));q.setAttribute('wd',new T.InterleavedBufferAttribute(ib,4,4));q.setIndex(new T.BufferAttribute(ix,1));
-  const m=new T.Mesh(q,walls());m.scale.setScalar(1/128);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;layers.Buildings.add(m)}
- const trees=new T.Group();layers.Trees=trees;city.add(trees);
+  const m=new T.Mesh(q,walls(map));m.scale.setScalar(1/128);m.castShadow=m.receiveShadow=true;t.b.add(m)}
+ const trees=put('Trees',new T.Group),ball=new T.Sphere(new T.Vector3(0,0,20),345);
  // trunks and branches
  const s=g('s'),n=s.length/7,cy=new T.CylinderGeometry(.6,1,1,6,1,true);cy.rotateX(Math.PI/2);cy.translate(0,0,.5);
  const tr=new T.InstancedMesh(cy,new T.MeshLambertMaterial({color:0x6e5a48}),n),M=new T.Matrix4,a=new T.Vector3,b=new T.Vector3,Z=new T.Vector3(0,0,1),Q=new T.Quaternion;
  for(let i=0;i<n;i++){const k=i*7;a.set(s[k],s[k+1],s[k+2]);b.set(s[k+3],s[k+4],s[k+5]).sub(a);const L=b.length();Q.setFromUnitVectors(Z,b.divideScalar(L));tr.setMatrixAt(i,M.compose(a,Q,b.set(s[k+6],s[k+6],L)))}
- tr.castShadow=tr.receiveShadow=true;tr.frustumCulled=false;trees.add(tr);
+ tr.castShadow=tr.receiveShadow=true;tr.boundingSphere=ball;trees.add(tr);
  // leaf clusters on measured points
  let r=7;const R=()=>(r=(r*16807)%2147483647)/2147483647,p=[],nn=[];
  for(let i=0;i<14;i++){const z=1-2*(i+.5)/14,t=i*2.4,q=Math.sqrt(1-z*z),d=new T.Vector3(q*Math.cos(t),q*Math.sin(t),z),u=new T.Vector3(R()-.5,R()-.5,R()-.5).cross(d).normalize(),v=d.clone().cross(u).addScaledVector(d,.5*(R()-.5));
   for(const[x,y]of[[-.42,-.3],[.42,-.3],[0,.55]]){const w=d.clone().multiplyScalar(.5).addScaledVector(u,x).addScaledVector(v,y);p.push(w.x,w.y,w.z);nn.push(d.x,d.y,d.z)}}
  const lg=new T.InstancedBufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(p,3));lg.setAttribute('normal',new T.Float32BufferAttribute(nn,3));
- lg.setAttribute('ip',new T.InstancedBufferAttribute(g('c'),4));lg.setAttribute('it',new T.InstancedBufferAttribute(g('ct'),1,true));lg.instanceCount=coarse?j.leaves>>1:j.leaves;
- const head='attribute vec4 ip;attribute float it;varying vec3 vT;\n',body=`float hs=mod(ip.w,256.)/100.*${coarse?'1.35':'1.12'},hh=floor(ip.w/256.)/100.,an=fract(sin(dot(ip.xy,vec2(.129,.782)))*4375.)*6.283;
+ lg.setAttribute('ip',new T.InstancedBufferAttribute(g('c'),4));lg.setAttribute('it',new T.InstancedBufferAttribute(g('ct'),1,true));lg.instanceCount=j.leaves;lg.boundingSphere=ball;t.lg=lg;t.k={value:1};
+ const head='uniform float lk;attribute vec4 ip;attribute float it;varying vec3 vT;\n',body=`float hs=mod(ip.w,256.)/100.*1.12*lk,hh=floor(ip.w/256.)/100.,an=fract(sin(dot(ip.xy,vec2(.129,.782)))*4375.)*6.283;
   mat2 ro=mat2(cos(an),sin(an),-sin(an),cos(an));vec3 transformed=position*hs;transformed.xy=ro*transformed.xy;transformed+=ip.xyz/128.;
   vT=mix(vec3(.13,.19,.07),vec3(.27,.34,.13),it)*mix(.5,1.2,hh)*(.85+.3*fract(an*7.));`;
- const hook=(m,c)=>{m.onBeforeCompile=s=>{s.vertexShader=head+s.vertexShader.replace('#include <begin_vertex>',body);if(c)s.fragmentShader='varying vec3 vT;\n'+s.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb=vT;')};return m};
+ const hook=(m,c)=>{m.onBeforeCompile=s=>{s.uniforms.lk=t.k;s.vertexShader=head+s.vertexShader.replace('#include <begin_vertex>',body);if(c)s.fragmentShader='varying vec3 vT;\n'+s.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb=vT;')};return m};
  const lf=new T.Mesh(lg,hook(new T.MeshLambertMaterial({side:T.DoubleSide}),1));lf.customDepthMaterial=hook(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide}));
- lf.castShadow=lf.receiveShadow=true;lf.frustumCulled=false;trees.add(lf);
- for(const n of['Buildings','Trees'])toggle(n,layers[n].visible,v=>{layers[n].visible=v;gl.shadowMap.needsUpdate=true});
- toggle('Estimated windows',true,v=>U.win.value=+v);toggle('Ground and roof imagery',true,v=>U.img.value=+v);gl.shadowMap.needsUpdate=true;wake()}
+ lf.castShadow=lf.receiveShadow=true;trees.add(lf);if(sh)sh.d=1;wake()}
+for(const n of['Buildings','Trees'])toggle(n,true,v=>{shown[n]=v;for(const g of layers[n])g.visible=v;gl.shadowMap.needsUpdate=true});
+toggle('Estimated windows',true,v=>U.win.value=+v);toggle('Ground and roof imagery',true,v=>U.img.value=+v);
+const RO=9*Math.PI/180,CR=Math.cos(RO),SR=Math.sin(RO),off=t=>{const x=S.x*CR+S.y*SR,y=-S.x*SR+S.y*CR;return Math.hypot(Math.max(0,Math.abs(x-t.i*460)-230),Math.max(0,Math.abs(y-t.j*460)-230))};
+function drop(t){city.remove(t.g);t.g.traverse(o=>{o.geometry?.dispose();o.material?.dispose();o.customDepthMaterial?.dispose();o.isInstancedMesh&&o.dispose()});for(const k in layers)layers[k]=layers[k].filter(g=>g.parent!=t.g);t.map.dispose();t.g=null;if(sh)sh.d=1}
+const cell=(E,N)=>{const x=E*CR+N*SR,y=N*CR-E*SR,i=Math.round(x/460),j=Math.round(y/460),t=tiles.find(t=>t.i==i&&t.j==j);if(!t||!t.g)return null;const k=Math.min(229,(230-y+j*460)/2|0)*230+Math.min(229,(x-i*460+230)/2|0);return{c:t.cl[k]/4,z:t.gh[k]/100,r:t.rd[k]/255}};
+let busy=0;const CAP=coarse?4:99;
+async function stream(){if(busy||site||S.d>2e4||fly)return;const near=tiles.map(t=>[off(t),t]).sort((a,b)=>a[0]-b[0]).map(e=>e[1]),t=near.slice(0,CAP).find(t=>!t.g&&!t.bad);if(!t)return;busy=1;
+ try{const have=near.filter(t=>t.g);if(have.length>=CAP)drop(have.pop());await load(t)}catch(e){t.bad=1}busy=0;wake()}
+async function load(t,f=()=>{}){const n=`city/${t.i}_${t.j}`,[b,m]=await Promise.all([bytes(n+'.json',f).then(unpack),tex(n+'.jpg')]);build(t,b,m)}
+// fewer, larger leaf clusters on trees that are far away
+function lod(){for(const t of tiles)if(t.g){const d=Math.hypot(off(t),S.d*.8),f=T.MathUtils.clamp((coarse?110:240)/d,.07,coarse?.6:1);t.lg.instanceCount=Math.ceil(t.m.leaves*f);t.k.value=Math.min(2.4,f**-.36)}}
 function toggle(n,on,f){const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=on;i.id='l-'+n.toLowerCase().replace(/\W+/g,'-');i.onchange=()=>{f(i.checked);wake()};l.append(i,n);$('lay').append(l)}
 // ---------- landmark sites: loaded only when visited, one at a time. Interiors or traffic can be added the same way.
 let sites=[],site=null,siteG=null,job=0,env=null;const B=new T.Quaternion,UP=new T.Vector3(0,0,RE);gl.localClippingEnabled=true;
@@ -123,7 +141,7 @@ function skyEnv(){if(env)return env;const s=new T.Scene(),g=new T.SphereGeometry
 function leave(){job++;if(siteG){earth.remove(siteG);siteG.traverse(o=>{o.geometry?.dispose();for(const m of[o.material].flat())if(m){for(const v of Object.values(m))v?.isTexture&&v.dispose();m.uniforms?.t?.value.dispose();m.dispose()}o.shadow?.dispose()});siteG=null}site=null;B.identity()}
 async function visit(s,q){if(site===s)return;leave();const me=job;site=s;B.copy(q);const G=siteG=new T.Group,inv=q.clone().invert();G.quaternion.copy(inv);G.position.copy(UP).applyQuaternion(inv).sub(UP);earth.add(G);
  const say=t=>{if(me==job)$('msg').textContent=t};
- try{say('Loading '+s.n);const img=(i,p)=>tex(`lm/${s.id}-${i}.jpg`).then(t=>{if(me==job)patch(p,t,3+i,G);else t.dispose()});const ground=Promise.all([img(0,s.p0),img(1,s.p1)]);
+ try{say('Loading '+s.n);const img=(i,p)=>tex(`lm/${s.id}-${i}.jpg`).then(t=>{if(me==job)patch(p,t,3+i,G);else t.dispose()}).catch(()=>{});const ground=Promise.all([img(0,s.p0),img(1,s.p1)]);
   const buf=await unpack(await bytes(`lm/${s.id}.json`,n=>say(`Loading ${s.n}, ${(n/1e6).toFixed(1)} MB`)));if(me!=job)return;
   const m=(await new GLTFLoader().parseAsync(buf,'')).scene;await ground;if(me!=job)return;
   const h=new T.Group;m.rotation.x=Math.PI/2;h.add(m);h.rotation.z=-s.up*Math.PI/180;h.position.z=s.lift;G.add(h);const cut=[new T.Plane(new T.Vector3(0,0,1),.05)];
@@ -131,15 +149,38 @@ async function visit(s,q){if(site===s)return;leave();const me=job;site=s;B.copy(
   const L=new T.DirectionalLight(0xfff1dc,3.1),r=Math.max(s.w*.75,s.h*1.1),be=(s.up+180-50)*Math.PI/180;L.position.set(Math.sin(be)*r*1.6,Math.cos(be)*r*1.6,r*1.7);L.castShadow=true;L.shadow.mapSize.setScalar(coarse?2048:4096);
   Object.assign(L.shadow.camera,{left:-r,right:r,top:r,bottom:-r,near:r*.2,far:r*5});L.shadow.bias=-.0008;L.shadow.normalBias=r/2500;G.add(L,L.target,new T.HemisphereLight(0xcfe2ff,0x9a8f80,.9));
   gl.shadowMap.needsUpdate=true;say(s.n+', '+s.a);pin=null;window.SITE=s.id;wake()}catch(e){say('Could not load '+s.n+': '+e.message)}}
+// ---------- street view: stand on the ground, arrows show where the street goes
+const EYE=1.7;let hold=null,st=null,land=null,ways=[],ray=null;
+const hits3=(x,y,z,dx,dy,dz,far)=>{ray??=new T.Raycaster;ray.set(new T.Vector3(x,y,z),new T.Vector3(dx,dy,dz));ray.far=far;const m=[];siteG.traverse(o=>{if(o.isMesh&&o.visible&&!o.material.uniforms)m.push(o)});return ray.intersectObjects(m,false)[0]};
+const floor=(x,y,z)=>site?(h=>h?z+1.5-h.distance:0)(hits3(x,y,z+1.5,0,0,-1,60)):ground(x,y);
+const open_=(x,y)=>{const e=cell(x,y);return e?e.c:0};
+function reach(a){const s=Math.sin(a),c=Math.cos(a);if(site){const h=hits3(st.x,st.y,st.z+EYE,s,c,0,60);return h?h.distance-3:60}let d=2;for(;d<=60;d+=2)if(open_(st.x+s*d,st.y+c*d)<1.6)break;return d-2}
+function look(){const c=[];if(site)for(let i=0;i<4;i++)c.push([i*Math.PI/2+st.a0,0]);else for(let i=0;i<48;i++){const a=i*Math.PI/24;c.push([a,0])}
+ for(const e of c){const r=reach(e[0]);e[1]=r;e[2]=r;if(!site&&r>=8){let q=0,n=0;for(let d=4;d<=Math.min(r,36);d+=4,n++){const w=cell(st.x+Math.sin(e[0])*d,st.y+Math.cos(e[0])*d);if(w)q+=Math.min(16,w.c)+w.r*16}e[2]=Math.min(r,44)+q/Math.max(n,1)*1.6}}
+ ways=[];for(const e of c.filter(e=>e[1]>=8).sort((a,b)=>b[2]-a[2]))if(ways.length<4&&ways.every(w=>Math.cos(w.a-e[0])<.2))ways.push({a:e[0],r:e[1]});
+ $('arrows').replaceChildren(...ways.map(w=>{const b=w.b=document.createElement('button');b.onclick=e=>{if(!e.detail)step(w)};b.onpointerdown=e=>{e.preventDefault();$('arrows').setPointerCapture(e.pointerId);hold=w.a;step(w)};return b}));wake()}
+function step(w){if(!w||st.go)return;const D=Math.min(35,w.r-1),run=hold!=null;/* tap: one 35 m hop; hold: keep going */let x=st.x+Math.sin(w.a)*D,y=st.y+Math.cos(w.a)*D;
+ if(!site){let b=[-1];for(let k=-5;k<=5;k++){const X=x+Math.cos(w.a)*k,Y=y-Math.sin(w.a)*k,s=Math.min(open_(X,Y),12)+(cell(X,Y)?.r||0)*5-Math.abs(k)*.3;if(open_(X,Y)>1.5&&s>b[0])b=[s,X,Y]}if(b[0]>0)[,x,y]=b}
+ const f={...st},rel=Math.atan2(Math.sin(w.a-st.yaw),Math.cos(w.a-st.yaw)),turn=Math.abs(rel)<1.9?rel:0,z=floor(x,y,st.z),t0=performance.now(),L=calm?1:run&&st.ran?D*17:430;st.ran=0;st.go=t=>{const k=Math.min(1,Math.max(0,(t-t0)/L)),e=run&&hold!=null?k:1-(1-k)**2;st.x=f.x+(x-f.x)*e;st.y=f.y+(y-f.y)*e;st.z=f.z+(z-f.z)*e;st.yaw=f.yaw+turn*e;if(k==1){st.go=null;look();cv.focus();if(hold!=null){const n=ways.map(v=>[Math.cos(v.a-hold),v]).sort((a,b)=>b[0]-a[0])[0];if(n&&n[0]>.8){hold=n[1].a;st.ran=1;step(n[1])}}}};wake()}
+const ahead=back=>step(ways.map(w=>[Math.cos(w.a-st.yaw)*(back?-1:1),w]).filter(e=>e[0]>.5).sort((a,b)=>b[0]-a[0])[0]?.[1]);
+async function street(){if(st||land)return;let p;pin=null;
+ if(site){if(!window.SITE)return;const s=site,b=(s.up+180)*Math.PI/180,r=s.w*.5+Math.min(60,s.h*.5+12);p={x:Math.sin(b)*r,y:Math.cos(b)*r,z:0,yaw:b+Math.PI,pitch:Math.min(.45,Math.atan(s.h*.4/r)),a0:b}}
+ else{let x=S.x,y=S.y;if(S.d>2e4||away||Math.max(Math.abs(x*CR+y*SR),Math.abs(y*CR-x*SR))>685){away=false;x=-15;y=60}const T_=tiles.find(t=>Math.hypot(...[x*CR+y*SR-t.i*460,y*CR-x*SR-t.j*460].map(v=>Math.max(0,Math.abs(v)-230)))==0);
+  if(T_&&!T_.g){$('msg').textContent='Loading this street';while(busy)await new Promise(r=>setTimeout(r,100));if(!T_.g){busy=1;try{await load(T_)}catch(e){}busy=0}$('msg').textContent=HOME}
+  let b=[-99];for(let i=-30;i<=30;i++)for(let j=-30;j<=30;j++){const X=x+i*2,Y=y+j*2,e=cell(X,Y),s=e?Math.min(e.c,24)+e.r*9-Math.hypot(i,j)*.25:0;if(e&&e.c>3&&s>b[0])b=[s,X,Y]}if(b.length<2){$('msg').textContent='No open street here';return}p={x:b[1],y:b[2],z:ground(b[1],b[2]),yaw:-S.a,pitch:.04,a0:0}}
+ st=p;look();if(!site&&ways[0])p.yaw=ways.map(w=>[Math.cos(w.a-p.yaw),w.a]).sort((a,b)=>b[0]-a[0])[0][1];st=null;land=p;document.body.classList.add('street');mark();
+ move({x:p.x,y:p.y,z:p.z+EYE,d:5,a:-p.yaw,p:1.5},site?free:I)}
+function rise(quiet){if(!st&&!land)return;const p=st||land;st=land=null;document.body.classList.remove('street');if(!quiet){Object.assign(S,{x:site?0:p.x,y:site?0:p.y,z:p.z+EYE,d:8,a:-p.yaw,p:1.45});move({x:S.x,y:S.y,z:p.z+(site?site.h*.3:8),d:site?Math.max(site.h*2,site.w*1.3):260,a:S.a,p:1.05},site?free:I)}wake()}
 // ---------- camera: orbit around a target, zoom is logarithmic from space to street
-const VIEWS={Globe:[0,0,0,2.1e7,0,0],'Bay Area':[0,0,0,1.1e5,.0,.25],'San Francisco':[0,0,0,9000,.3,.75],'Civic Center':[0,-10,10,520,.55,1.0],'City Hall':[-72,10,32,190,.95,1.18],Trees:[45,20,3,75,2.6,1.25]};
+const VIEWS={Globe:[0,0,0,2.1e7,0,0],'Bay Area':[0,0,0,1.1e5,.0,.25],'San Francisco':[0,0,0,9000,.3,.75],'3D city':[0,0,15,1500,.45,.95],'Civic Center':[0,-10,10,520,.55,1.0],'City Hall':[-72,10,32,190,.95,1.18],Trees:[45,20,3,75,2.6,1.25]};
 const S={x:0,y:0,z:0,d:2.1e7,a:0,p:0},G={...S};let free=new T.Quaternion,fly=null;const I=new T.Quaternion;
-function go(n){const v=VIEWS[n];away=false;pin=null;q.value='';leave();$('msg').textContent='3D detail: San Francisco Civic Center';move({x:v[0],y:v[1],z:v[2],d:v[3],a:v[4],p:v[5]},I);mark(n);wake()}
-const mark=n=>{for(const b of $('views').children)if(b.id!='lmb')b.setAttribute('aria-pressed',b.textContent==n)};
+function go(n){rise(1);const v=VIEWS[n];away=false;pin=null;q.value='';leave();$('msg').textContent=HOME;move({x:v[0],y:v[1],z:v[2],d:v[3],a:v[4],p:v[5]},I);mark(n);wake()}
+const mark=n=>{for(const b of $('views').children)if(!/^(lmb|stb)$/.test(b.id))b.setAttribute('aria-pressed',b.textContent==n)};
 for(const n in VIEWS){const b=document.createElement('button');b.textContent=n;b.onclick=()=>go(n);$('views').append(b)}
-{const b=document.createElement('button');b.textContent='Landmarks';b.id='lmb';b.setAttribute('aria-controls','marks');b.setAttribute('aria-expanded',false);b.onclick=()=>{const m=$('marks');m.hidden=!m.hidden;b.setAttribute('aria-expanded',!m.hidden)};$('views').prepend(b)}
+{const b=document.createElement('button');b.textContent='Landmarks';b.id='lmb';b.setAttribute('aria-controls','marks');b.setAttribute('aria-expanded',false);b.onclick=()=>{const m=$('marks');m.hidden=!m.hidden;b.setAttribute('aria-expanded',!m.hidden)};$('views').prepend(b);const c=document.createElement('button');c.textContent='Street view';c.id='stb';b.after(c)}
+for(const e of['pointerup','pointercancel','lostpointercapture'])$('arrows').addEventListener(e,()=>hold=null);$('stb').onclick=street;$('up').onclick=()=>rise();
 // ---------- search: buildings here, cities from Natural Earth, or coordinates
-const HERE=[['San Francisco City Hall',37.7793,-122.4193,230],['Civic Center Plaza',37.7795,-122.4176,200],['Bill Graham Civic Auditorium',37.7783,-122.4174,230],['Asian Art Museum',37.7802,-122.4162,220],['San Francisco Main Library',37.7791,-122.4158,220],['Davies Symphony Hall',37.7777,-122.4205,220],['War Memorial Opera House',37.7786,-122.4208,200],['Herbst Theatre, Veterans Building',37.7797,-122.4210,200]]
+const HERE=[['San Francisco City Hall',37.7793,-122.4193,230],['Civic Center Plaza',37.7795,-122.4176,200],['Bill Graham Civic Auditorium',37.7783,-122.4174,230],['Asian Art Museum',37.7802,-122.4162,220],['San Francisco Main Library',37.7791,-122.4158,220],['Davies Symphony Hall',37.7777,-122.4205,220],['War Memorial Opera House',37.7786,-122.4208,200],['Herbst Theatre, Veterans Building',37.7797,-122.4210,200],["St. Mary's Cathedral",37.78417,-122.42528,320],['Phillip Burton Federal Building',37.7818,-122.4179,330],['San Francisco Federal Building',37.77905,-122.4119,320],['Orpheum Theatre',37.77925,-122.4148,220],['SFJAZZ Center',37.7763,-122.4216,200],['Fox Plaza',37.7771,-122.4176,360],['100 Van Ness',37.7766,-122.4188,380],["Patricia's Green, Hayes Valley",37.7763,-122.4244,220]]
  .map(([n,y,x,d])=>({n,y,x,d,a:'3D detail',c:'',p:1e9}));
 let places=[],pin=null,away=false,hits=[],sel=0;
 const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),q=$('q'),ul=$('hits');
@@ -154,42 +195,43 @@ function find(){const t=fold(q.value.trim()),m=t.match(/^(-?\d+(?:\.\d+)?)\s*[, 
  ul.replaceChildren(...hits.map((p,i)=>{const l=document.createElement('li'),s=document.createElement('small');l.id='h'+i;l.role='option';l.setAttribute('aria-selected',i==sel);s.textContent=[p.a,p.c].filter(Boolean).join(', ');l.append(p.n,s);l.onclick=()=>pick(p);return l}));
  q.setAttribute('aria-expanded',!!hits.length);q.setAttribute('aria-activedescendant',hits.length?'h0':'');if(t&&!hits.length)$('msg').textContent=places.length?'No match for that search':'Place names are still loading'}
 q.oninput=find;q.onkeydown=e=>{const n=hits.length;if(e.key=='Enter'&&n)pick(hits[sel]);else if(e.key=='Escape'){q.value='';find()}else if(n&&/^Arrow(Up|Down)$/.test(e.key)){e.preventDefault();sel=(sel+(e.key=='ArrowDown'?1:n-1))%n;[...ul.children].forEach((l,i)=>l.setAttribute('aria-selected',i==sel));q.setAttribute('aria-activedescendant','h'+sel);ul.children[sel].scrollIntoView({block:'nearest'})}};
-function pick(p){q.value=p.n;hits=[];ul.replaceChildren();q.setAttribute('aria-expanded',false);q.blur();const X=enu(p.y*Math.PI/180,p.x*Math.PI/180-LO),v=X[2].clone().multiplyScalar(RE);v.z-=RE;pin={v,n:p.n};$('pin').textContent=p.n;
+function pick(p){rise(1);q.value=p.n;hits=[];ul.replaceChildren();q.setAttribute('aria-expanded',false);q.blur();const X=enu(p.y*Math.PI/180,p.x*Math.PI/180-LO),v=X[2].clone().multiplyScalar(RE);v.z-=RE;pin={v,n:p.n};$('pin').textContent=p.n;
  if(p.site){away=false;const s=p.site,be=(s.up+180+28)*Math.PI/180,q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(...X)).invert();move({x:0,y:0,z:s.h*(s.lift>30?.58:s.h>s.w?.46:.25),d:Math.max(s.h*2,s.w*1.3)*(innerWidth<innerHeight?1.3:1),a:Math.PI-be,p:s.h>s.w*.6?1.38:1.2},q);visit(s,q)}
- else if(p.d){away=false;leave();move({x:v.x,y:v.y,z:12,d:p.d,a:.6,p:1.0},I);$('msg').textContent='3D detail available here'}
- else if(Math.abs(v.x)<5000&&Math.abs(v.y)<5000||p.n=='San Francisco'){away=false;leave();move({x:0,y:0,z:0,d:9000,a:.3,p:.75},I);$('msg').textContent='3D detail: San Francisco Civic Center'}
+ else if(p.d){away=false;leave();move({x:v.x,y:v.y,z:12+ground(v.x,v.y),d:p.d,a:.6,p:1.0},I);$('msg').textContent='3D detail available here'}
+ else if(Math.abs(v.x)<5000&&Math.abs(v.y)<5000||p.n=='San Francisco'){away=false;leave();move({x:0,y:0,z:0,d:9000,a:.3,p:.75},I);$('msg').textContent=HOME}
  else{away=true;leave();move({x:0,y:0,z:0,d:3e6,a:0,p:0},new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(...X)).invert());$('msg').textContent='No close-up imagery here yet'}mark();wake()}
 function move(to,rot){const from={...S},l0=Math.log(from.d),l1=Math.log(to.d),r0=free.clone(),ang=r0.angleTo(rot),top=Math.log(5e6),hump=ang>.02?Math.max(0,top-Math.min(l0,l1)):0,T0=performance.now(),D=calm?1:1200+300*Math.abs(l1-l0)+250*hump;
  to.a=from.a+Math.atan2(Math.sin(to.a-from.a),Math.cos(to.a-from.a));
  fly=t=>{const k=Math.min(1,(t-T0)/D),e=k*k*(3-2*k);for(const c of'xyzap')S[c]=from[c]+(to[c]-from[c])*e;const b=l0+(l1-l0)*e;S.d=Math.exp(hump?b+Math.max(0,top-b)*Math.sin(Math.PI*k)**.6:b);free.slerpQuaternions(r0,rot,T.MathUtils.smoothstep(k,.3,.7));if(k==1){S.d=to.d;fly=null}}}
-const zoom=f=>{fly=null;S.d=Math.min(3e7,Math.max(away?2.5e6:12,S.d*f));mark();wake()},pan=(dx,dy)=>{fly=null;const k=S.d*.0009,c=Math.cos(S.a),s=Math.sin(S.a),lim=Math.max(230,Math.min(4e4,S.d*2));
-  S.x=T.MathUtils.clamp(S.x-(dx*c-dy*s*-1)*k*1,-lim,lim);S.y=T.MathUtils.clamp(S.y-(dx*s-dy*c)*k,-lim,lim);mark();wake()};
-const orbit=(dx,dy)=>{fly=null;if(S.d>1.5e6){const q=new T.Quaternion().setFromEuler(new T.Euler(dy*.004*S.d/2e7,dx*.004*S.d/2e7,0));free.premultiply(q)}else{S.a-=dx*.005;S.p=T.MathUtils.clamp(S.p-dy*.005,0,1.5)}mark();wake()};
+const zoom=f=>{if(land)return;if(st){if(f>1.12)rise();return}fly=null;S.d=Math.min(3e7,Math.max(away?2.5e6:12,S.d*f));mark();wake()},pan=(dx,dy)=>{if(st||land)return orbit(dx,dy);fly=null;const k=S.d*.0009,c=Math.cos(S.a),s=Math.sin(S.a),g0=site?0:ground(S.x,S.y),lim=Math.max(site?230:900,Math.min(4e4,S.d*2));
+  S.x=T.MathUtils.clamp(S.x-(dx*c-dy*s*-1)*k*1,-lim,lim);S.y=T.MathUtils.clamp(S.y-(dx*s-dy*c)*k,-lim,lim);if(!site)S.z+=ground(S.x,S.y)-g0;mark();wake()};
+const orbit=(dx,dy)=>{if(land)return;if(st){st.yaw-=dx*.0042;st.pitch=T.MathUtils.clamp(st.pitch+dy*.0034,-.9,1.35);return wake()}fly=null;if(S.d>1.5e6){const q=new T.Quaternion().setFromEuler(new T.Euler(dy*.004*S.d/2e7,dx*.004*S.d/2e7,0));free.premultiply(q)}else{S.a-=dx*.005;S.p=T.MathUtils.clamp(S.p-dy*.005,0,1.5)}mark();wake()};
 const pt=new Map;let pd=0;
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY,e.button||e.shiftKey]);pd=0};
 cv.onpointerup=cv.onpointercancel=e=>{pt.delete(e.pointerId);pd=0};cv.oncontextmenu=e=>e.preventDefault();
 cv.onpointermove=e=>{const o=pt.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];o[0]=e.clientX;o[1]=e.clientY;
  if(pt.size==2){const[a,b]=[...pt.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoom(pd/d);pd=d;pan(dx/2,dy/2)}else o[2]?pan(dx,dy):orbit(dx,dy)};
 cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(Math.max(-60,Math.min(60,e.deltaY))*.0035))},{passive:false});
-cv.onkeydown=e=>{const k={ArrowLeft:[-30,0],ArrowRight:[30,0],ArrowUp:[0,-30],ArrowDown:[0,30]}[e.key];if(k){e.preventDefault();e.shiftKey?pan(-k[0],-k[1]):orbit(...k)}else if(e.key=='+'||e.key=='=')zoom(.8);else if(e.key=='-')zoom(1.25)};
+cv.onkeydown=e=>{if(st){const f={ArrowUp:()=>ahead(),ArrowDown:()=>ahead(1),ArrowLeft:()=>st.yaw-=.26,ArrowRight:()=>st.yaw+=.26,Escape:()=>rise()}[e.key];if(f){e.preventDefault();f();wake()}return}const k={ArrowLeft:[-30,0],ArrowRight:[30,0],ArrowUp:[0,-30],ArrowDown:[0,30]}[e.key];if(k){e.preventDefault();e.shiftKey?pan(-k[0],-k[1]):orbit(...k)}else if(e.key=='+'||e.key=='=')zoom(.8);else if(e.key=='-')zoom(1.25)};
 let gm,wm,nm,mm;const ss=T.MathUtils.smoothstep,space=new T.Color(0x05070b),sky=new T.Color(0xa9c4dc);
 function frame(t){requestAnimationFrame(frame);if(fly){fly(t);dirty=true}if(!dirty)return;dirty=false;
  const w=cv.clientWidth,h=cv.clientHeight;if(G.w!=w||G.h!=h){G.w=w;G.h=h;gl.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?56:42}
  const far=ss(S.d,8e5,2.5e6),p=S.p*(1-far);spin.quaternion.copy(B).slerp(free,far);
  cam.up.set(-Math.sin(S.a)*(p<.02?1:0),Math.cos(S.a)*(p<.02?1:0),p<.02?0:1);
  cam.position.set(S.x+S.d*Math.sin(p)*Math.sin(S.a),S.y-S.d*Math.sin(p)*Math.cos(S.a),S.z+S.d*Math.cos(p));
- if(p>=.02&&cam.position.z<2)cam.position.z=2;cam.lookAt(S.x,S.y,S.z);
- cam.near=Math.max(.4,S.d*.02);cam.far=S.d*6+2e4;if(S.d>1e5)cam.far=S.d*3+1.5e7;cam.updateProjectionMatrix();
- if(wm)wm.material.uniforms.o.value=1-ss(S.d,9e5,2.4e6);if(nm)nm.material.uniforms.o.value=1-ss(S.d,4e4,9e4);city.visible=S.d<3e4&&!site;if(siteG)siteG.visible=S.d<9e5;if(mm)mm.material.uniforms.o.value=1-ss(S.d,1.2e4,2.5e4);
+ if(p>=.02&&!site&&S.d<2e4)cam.position.z=Math.max(cam.position.z,ground(cam.position.x,cam.position.y)+2);else if(p>=.02&&cam.position.z<2)cam.position.z=2;cam.lookAt(S.x,S.y,S.z);if(land&&!fly){st=land;land=null;look();cv.focus()}if(st){st.go?.(t);if(st.go)dirty=true;S.x=st.x;S.y=st.y;S.z=st.z+EYE;S.d=12;cam.up.set(0,0,1);cam.fov=w<h?78:62;cam.position.set(st.x,st.y,st.z+EYE);cam.lookAt(st.x+Math.sin(st.yaw)*Math.cos(st.pitch),st.y+Math.cos(st.yaw)*Math.cos(st.pitch),st.z+EYE+Math.sin(st.pitch));
+  $('arrows').style.opacity=st.go?.35:1;for(const v of ways){const r=v.a-st.yaw,c=Math.cos(r);v.b.style.transform=`translate(${Math.sin(r)*96}px,${-c*46}px) rotate(${Math.atan2(Math.sin(r)*96,c*46)}rad)`;v.b.setAttribute('aria-label',c>.7?'Go forward':c<-.7?'Go back':Math.sin(r)>0?'Go right':'Go left')}}else cam.fov=w<h?56:42;
+ cam.near=st?.2:Math.max(.4,S.d*.02);cam.far=S.d*6+2e4;if(S.d>1e5)cam.far=S.d*3+1.5e7;cam.updateProjectionMatrix();
+ if(wm)wm.material.uniforms.o.value=1-ss(S.d,9e5,2.4e6);if(nm)nm.material.uniforms.o.value=1-ss(S.d,4e4,9e4);city.visible=S.d<3e4&&!site;if(mm)mm.visible=!site;if(city.visible){shade();lod();stream()}if(siteG)siteG.visible=S.d<9e5;if(mm)mm.material.uniforms.o.value=1-ss(S.d,1.2e4,2.5e4);
  scene.background=space.clone().lerp(sky,1-ss(Math.log(S.d),Math.log(3e4),Math.log(1e6)));
  $('src').textContent=S.d>1.6e6?'NASA Blue Marble':site?`Contains modified Copernicus Sentinel data ${site.yr}`+(S.d<9000?', centre sharpened 4x with Real-ESRGAN':''):S.d>6e4?'Contains modified Copernicus Sentinel data 2026':'USGS 3DEP lidar 2023 | USDA NAIP aerial photo, May 2022'+(S.d<3e3?', city sharpened 4x with Real-ESRGAN':'');
  gl.render(scene,cam);const P=$('pin');let on=false;if(pin){const w3=earth.localToWorld(pin.v.clone()),n=w3.clone();n.z+=RE;on=n.dot(cam.position.clone().sub(w3))>0;w3.project(cam);if(w3.z>1)on=false;P.style.transform=`translate(${(w3.x+1)/2*w-10}px,${(1-w3.y)/2*h-12}px)`}P.style.display=on?'block':'none'}
 addEventListener('resize',wake);requestAnimationFrame(frame);mark('Globe');
 async function bytes(u,f){const r=await fetch(u);if(!r.ok)throw Error(u+' '+r.status);const R=r.body.getReader(),c=[];let n=0;for(;;){const{done,value}=await R.read();if(done)break;c.push(value);n+=value.length;f(n)}const o=new Uint8Array(n);let k=0;for(const x of c){o.set(x,k);k+=x.length}return o.buffer}
 (async()=>{try{gm=globe(await tex('globe.jpg'));$('msg').textContent='Loading satellite imagery';
- const P=await(await fetch('patches.json')).json();[wm,nm,mm]=await Promise.all([tex('wide.jpg').then(t=>patch(P.wide,t,1)),tex('near.jpg').then(t=>patch(P.near,t,2)),tex('mid.jpg').then(t=>patch(P.mid,t,3))]);
- const j=await(await fetch('city.json')).json(),[b,m]=await Promise.all([bytes('city-data.json',n=>$('msg').textContent=`Loading 3D city, ${(n/1e6).toFixed(1)} MB`).then(unpack),tex('city.jpg')]);
- build(j,b,m);if(!pin&&!site)$('msg').textContent='3D detail: San Francisco Civic Center';window.READY=1}catch(e){$('msg').textContent='Could not load: '+e.message}})();
-window.VIEW={S,go,at(o){Object.assign(S,o);free.identity();wake()}};
+ const P=await(await fetch('patches.json')).json();[wm,nm,mm]=await Promise.all([tex('wide.jpg').then(t=>patch(P.wide,t,1)),tex('near.jpg').then(t=>patch(P.near,t,2)),Promise.all([tex('mid.jpg'),fetch('relief.json').then(r=>r.json())]).then(([t,r])=>{RL=r;const m=patch(r.p.map(v=>v/10),t,3);m.material.depthTest=m.material.depthWrite=true;return m})]);
+ city.rotation.z=RO;for(const t of await(await fetch('tiles.json')).json())tiles.push(t);
+ await load(tiles.find(t=>!t.i&&!t.j),n=>$('msg').textContent=`Loading 3D city, ${(n/1e6).toFixed(1)} MB`);wake();if(!pin&&!site)$('msg').textContent=HOME;window.READY=1}catch(e){$('msg').textContent='Could not load: '+e.message}})();
+window.VIEW={S,go,tiles,cell,ground,street,rise,get st(){return st},get ways(){return ways},at(o){Object.assign(S,o);free.identity();wake()}};
 }
 </script></body></html>

@@ -12,7 +12,7 @@ for id,n,pl,la,lo,up,lift,clip in S:
       p0=grid(m['epsg'],la,lo,m['x0'],m['y0'],10240),p1=grid(m['epsg'],la,lo,m['x0']+3520,m['y0']+3520,3200)))
     g=f'site/lm/{id}.json'
     if not os.path.exists(g): open(g,'w').write(gz(open(f'lm_out/{id}.glb','rb').read()))
-    mute=lambda a:a.mean(2,keepdims=True)*[1.09,1,.84]*.6+a*.4; tone=(lambda i:Image.fromarray((255*(mute(np.asarray(i)[...,:3]/255.)**1.4*.8).clip(0,1)).astype('u1'))) if id in('pyramids','sphinx','parthenon') else (lambda i:i)   # overexposed scenes
+    mute=lambda a:a.mean(2,keepdims=True)*[1.09,1,.84]*.6+a*.4; tone=(lambda i:Image.fromarray((255*(mute(np.asarray(i)[...,:3]/255.)**1.4*.8).clip(0,1)).astype('u1'))) if id in('pyramids','sphinx','parthenon','petra') else (lambda i:i)   # overexposed scenes
     tone(Image.open(f'lm_s2/{id}.png')).save(f'site/lm/{id}-0.jpg',quality=86)
     if os.path.exists(f'lm_s2/{id}_sr.png'): tone(Image.open(f'lm_s2/{id}_sr.png')).save(f'site/lm/{id}-1.jpg',quality=86)
 open('site/sites.json','w').write('[\n'+',\n'.join(json.dumps(o,separators=(',',':')) for o in out)+'\n]')

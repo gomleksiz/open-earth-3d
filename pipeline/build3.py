@@ -8,6 +8,8 @@ from scipy import ndimage as nd
 from scipy.spatial import Delaunay
 from skimage.segmentation import watershed
 g=np.load('sf/g.npz'); m=np.load('sf/m.npz'); H,R=float(g['H']),float(g['R']); dtm=g['dtm']; bld=m['bld']; d=m['d']; N=len(d); t0=time.time()
+import os; ti,tj=map(int,os.path.basename(os.getcwd()).split('_')); K=int(os.environ.get('RING',1)); HC=230.; CL=shapely.box(-HC,-HC,HC,HC)
+cut=lambda q:(q[:,0]>HC-.01)&(ti==K)|(q[:,0]<.01-HC)&(ti==-K)|(q[:,1]>HC-.01)&(tj==K)|(q[:,1]<.01-HC)&(tj==-K)   # outer rim of the whole model
 d=np.where(bld,d,dtm); rg=nd.maximum_filter(d,3)-nd.minimum_filter(d,3); edge=(rg>1.1)
 wide=nd.binary_opening(edge&bld,iterations=3); free=nd.binary_closing(wide,iterations=8)&bld            # steep curved shapes: domes, spires
 lf,n=nd.label(free); sz=np.bincount(lf.ravel()); free=(sz>400)[lf]&free
@@ -25,7 +27,7 @@ L=smooth(L).astype('int32')
 tr=from_origin(-H,H,R,R)
 bnd=[shapely.geometry.shape(p).boundary for p,v in features.shapes(L,connectivity=4,transform=tr)]
 arcs=linemerge(unary_union(bnd)); arcs=list(arcs.geoms) if hasattr(arcs,'geoms') else [arcs]
-def simp(a,t=.42):
+def simp(a,t=.6):
     if a.is_ring and len(a.coords)>6:                      # start rings at a real corner
         c=np.array(a.coords[:-1]); k=np.argmax(((c-c.mean(0))**2).sum(1)); c=np.roll(c,-k,0); h=np.argmax(((c-c[0])**2).sum(1)); c=np.r_[c,c[:1]]
         return LineString(np.r_[np.array(LineString(c[:h+1]).simplify(t).coords),np.array(LineString(c[h:]).simplify(t).coords)[1:]])
@@ -62,7 +64,8 @@ def dens(c,s):
     o=[]
     for a,b in zip(c[:-1],c[1:]): n=max(1,int(np.ceil(np.hypot(*(b-a))/s))); o.append(a+(b-a)*np.arange(n)[:,None]/n)
     return np.concatenate(o+[c[-1:]])
-for i,(p,o) in enumerate(S):
+E=[(i,q) for i,(p,o) in enumerate(S) for q in getattr(p.intersection(CL),'geoms',[p.intersection(CL)]) if q.geom_type=='Polygon' and q.area>.05]
+for i,p in E:
     kind,_,fr=F[i]; step=.25 if fr else .5; rings=[p.exterior,*p.interiors]
     if kind=='p':
         flat+=1; tt=shapely.constrained_delaunay_triangles(p); V=np.concatenate([np.array(t.exterior.coords)[:3] for t in tt.geoms]); T=np.arange(len(V)).reshape(-1,3)
@@ -81,13 +84,13 @@ for i,(p,o) in enumerate(S):
             ln=np.hypot(*(b-a)); 
             if ln<1e-6: continue
             q=dens(np.array([a,b]),4 if kind=='p' else step); u=np.hypot(*(q-a).T); nx,ny=(b-a)[1]/ln,-(b-a)[0]/ln
-            mid=(q[:-1]+q[1:])/2; k=idx[ij(mid[:,0]+nx*.3,mid[:,1]+ny*.3)]-1; zt=zat(i,q[:,0],q[:,1]); gr=gmin[ij((a+b)[0:1]/2,(a+b)[1:2]/2)][0]
-            ed=(abs(mid)>H-.6).any(1)
+            mid=(q[:-1]+q[1:])/2; k=idx[ij(mid[:,0]+nx*.3,mid[:,1]+ny*.3)]-1; k=np.where(cut(mid),-1,k); zt=zat(i,q[:,0],q[:,1]); gr=gmin[ij((a+b)[0:1]/2,(a+b)[1:2]/2)][0]
+            ed=cut(mid)
             for s in range(len(mid)):
                 kk=k[s]
                 if kk==i: continue
                 lo=np.array([gmin[ij(q[s+e:s+e+1,0]+nx,q[s+e:s+e+1,1]+ny)][0]-.5 for e in(0,1)]) if kk<0 else np.array([zat(kk,q[s+e:s+e+1,0],q[s+e:s+e+1,1])[0]-.25 for e in(0,1)])
                 if (zt[s:s+2]-lo).max()<.3: continue
-                lo=np.minimum(lo,zt[s:s+2]); W.append([*q[s],lo[0],zt[s],*q[s+1],lo[1],zt[s+1],u[s],u[s+1],0 if fr or ed[s] else ln,gr,nx,ny])
+                lo=np.minimum(lo,zt[s:s+2]); W.append([*q[s],lo[0],zt[s],*q[s+1],lo[1],zt[s+1],u[s],u[s+1],0 if ed[s] or (fr and ln<7) else ln,gr,nx,ny])
 RV=np.concatenate(RV); RF=np.concatenate(RF); W=np.array(W,'f4')
 print('planar',flat,'roof tris',len(RF),'wall quads',len(W),round(time.time()-t0,1),'s'); np.savez('sf/b.npz',rv=RV.astype('f4'),rf=RF.astype('i4'),W=W)

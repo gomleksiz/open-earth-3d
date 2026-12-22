@@ -1,11 +1,13 @@
 # Open Earth 3D
 
-A free 3D globe. Detailed so far: central San Francisco (25 tiles, 2.3 x 2.3 km around Civic Center), the Golden Gate (20 tiles: the bridge ends, Presidio, Crissy Field, Fort Baker and Marin Headlands) and 34 landmarks around the world.
+A free 3D globe. So far: 75 detailed city tiles (central San Francisco, the Golden Gate, Alcatraz, Angel Island) with measured buildings and trees, moving traffic and street view; 34 landmarks around the world; nine places as 3D relief (Canada, United States, Alaska, Mexico, Peru, Japan, Cuba, the Bahamas, Florida); live weather from the NOAA forecast; and a night side that follows the real sun.
+
+The nine places have real land heights but no buildings or trees yet; those are being added spot by spot.
 
 Open it: https://gomleksiz.github.io/open-earth-3d/
 
 - `viewer/` serve this folder with any web server (`python3 -m http.server`) and open it
-- `models/` GLB files in metres, y up; open in Blender, Unity, Unreal or Godot. Buildings for all nine tiles; trees for Civic Center only (run `glb.py <outdir> trees` for the rest)
+- `models/` GLB files in metres, y up; open in Blender, Unity, Unreal or Godot. Buildings for the first nine tiles, vehicles, signs, houses and trains; trees for Civic Center only (run `glb.py <outdir> trees` for the rest)
 - `pipeline/` the code that builds everything from public data
 - `tests/` browser checks (Playwright)
 

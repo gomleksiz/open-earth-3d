@@ -14,6 +14,6 @@ for(let i=0;i<60;i++)await p.mouse.wheel(0,-300);await W(500);r=await H();ck('zo
 await type('52.9, 172.9');await p.waitForFunction(()=>window.SITE=='alaska',null,{timeout:30000});await W(4500);r=await H();ck('Attu, across the date line',near(r.h,52.9,172.9),JSON.stringify(r));await p.screenshot({path:'shots/lt_attu.png'});
 await type('Denver');await p.waitForFunction(()=>window.SITE=='usa',null,{timeout:30000});await W(4500);r=await H();ck('Denver',near(r.h,39.74,-104.98),JSON.stringify(r));
 await p.click('summary');await p.click('#l-taller-mountains-3-times-countries-');await W(900);q=await H();ck('real height toggle',Math.abs(q.z*3-r.z)<9&&q.z>1300&&q.z<1900,JSON.stringify(q));await p.click('#l-taller-mountains-3-times-countries-');await p.click('summary');
-await type('Eiffel');await W(9000);r=await H();ck('Eiffel Tower after a country',/iffel/.test(r.m),JSON.stringify(r));await p.screenshot({path:'shots/lt_eiffel.png'});
+await type('Eiffel');await W(9000);r=await H();ck('Eiffel Tower after a country opens Paris',/Paris/.test(r.m),JSON.stringify(r));await p.screenshot({path:'shots/lt_eiffel.png'});
 await p.click('#ldb');await p.click('#lands button:text-is("Peru")');await p.waitForFunction(()=>window.SITE=='peru',null,{timeout:30000});await W(4000);await p.click('nav button:text-is("San Francisco")');await W(7000);r=await H();ck('back to San Francisco',r.d==9000&&near(r.h,37.78,-122.42),JSON.stringify(r));await p.screenshot({path:'shots/lt_sf.png'});
 await b.close();s.close()})()

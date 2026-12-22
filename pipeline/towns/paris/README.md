@@ -1,0 +1,2 @@
+Paris, from IGN open data (data.geopf.fr, Licence Ouverte 2.0). Run in a work folder with `spots/` beside it:
+`ign.py`, `ign2.py` (download), `prep.py` (laser heights), `photo2.py` (ground photo), `blds.py` (buildings), `bridges.py`, then `../make.py france`. Streets and water come from `../rd.py`. `ign.py` does not fetch the BD TOPO files: get `batiment` and `construction_surfacique` as GeoJSON from the WFS into `ign/`.

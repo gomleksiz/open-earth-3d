@@ -1,11 +1,11 @@
 # one 2 km town in 3D: make.py name -> site/spot/name.bin (gzipped JSON) + name.jpg (ground)
 import sys,json,gzip,pickle,math,os,zlib,numpy as np,shapely,shapely.ops,warnings; warnings.simplefilter('ignore'); from shapely import affinity; from scipy import ndimage as nd; from pyproj import Transformer; from PIL import Image,ImageDraw; from rasterio.features import rasterize; from rasterio.transform import from_origin
-k=sys.argv[1]; la,lo=json.load(open('spots/spots.json'))[k]; H=1000; T=Transformer.from_crs(4326,f'+proj=tmerc +lat_0={la} +lon_0={lo} +ellps=WGS84',always_xy=True).transform; box=shapely.box(-H,-H,H,H); rng=np.random.default_rng(zlib.crc32(k.encode()))
+k=sys.argv[1]; la,lo=json.load(open('spots/spots.json'))[k]; H=1000; T=Transformer.from_crs(4326,f'+proj=tmerc +lat_0={la} +lon_0={lo} +ellps=WGS84',always_xy=True).transform; FR=k=='france'; box=shapely.box(-H,-H,H,H); rng=np.random.default_rng(zlib.crc32(k.encode()))
 P=lambda g:shapely.transform(g,lambda q:np.column_stack(T(q[:,0],q[:,1]))); d=np.load(f'spots/{k}.npz'); L=lambda f:pickle.load(open(f'spots/{f}.pkl','rb')).get(k,[])
 polys=lambda g:[q for q in (g.geoms if hasattr(g,'geoms') else [g]) if q.geom_type=='Polygon' and q.area>1]
 clip=lambda g:shapely.make_valid(g).intersection(box)
 # water and ground
-W=[q for r in L('water') if 'Poly' in r['geometry'].geom_type for q in polys(clip(P(r['geometry'])))]; sea=[q for r in L('water') if 'Poly' in r['geometry'].geom_type and r['subtype'] in('ocean',) for q in polys(clip(P(r['geometry'])))]
+W=[q for r in L('water') if 'Poly' in r['geometry'].geom_type for q in polys(clip(P(r['geometry'])))]; sea=[q for r in L('water') if 'Poly' in r['geometry'].geom_type and r['subtype'] in(('river',) if FR else ('ocean',)) for q in polys(clip(P(r['geometry'])))]
 ras=lambda G,n,v=1:rasterize([(q,v) for q in G],out_shape=(n,n),transform=from_origin(-H,H,2*H/n,2*H/n),dtype='u1') if G else np.zeros((n,n),'u1')
 z=d['z'][0]; z=nd.gaussian_filter(nd.minimum_filter(nd.median_filter(z,5),5),2.2); wm=ras(sea,200).astype(bool); hd=f'spots/hd/{k}_l.npz'; LZ=dict(np.load(hd)) if os.path.exists(hd) else None; HAG=None
 if LZ:
@@ -14,14 +14,19 @@ if LZ:
         g0=LZ['gnd']; has=nd.binary_dilation(np.isfinite(g0),iterations=6); dt=nd.gaussian_filter(nd.median_filter(fil(g0)[::2,::2],3),1.2); has=has[::2,::2]; tp=LZ['top']; tp=np.where(np.isfinite(tp),tp,-999); tp=np.maximum.reduce([tp[::2,::2],tp[1::2,::2],tp[::2,1::2],tp[1::2,1::2]]); tp=np.where(tp<-900,dt,tp)
         MU=nd.gaussian_filter(LZ['mu'],2)[::2,::2]/np.maximum(nd.gaussian_filter(LZ['n'],2)[::2,::2],1e-3)
     else: dt=LZ['dtm']; has=np.isfinite(dt); dt=fil(dt); tp=np.where(np.isfinite(LZ['dsm']),LZ['dsm'],dt); MU=np.where(nd.maximum_filter(d['tree'][0],7)>2,1.,0)
-    HAG=np.where(has,np.clip(tp-dt,0,70),0); off=np.median((z-dt[5::10,5::10])[has[5::10,5::10]]) if has.any() else 0; print('laser ground covers',has.mean().round(3),'offset',round(float(off),1)); m10=nd.uniform_filter(dt,10)[5::10,5::10]; h10=has[5::10,5::10]; z=np.where(h10,m10,z-off)
-z=np.where(nd.binary_erosion(wm,iterations=1),-.4,np.maximum(z,.35) if sea else z); z=nd.gaussian_filter(z,.35 if LZ else .8); n=201; yy,xx=np.meshgrid(np.linspace(0,199,n),np.linspace(0,199,n),indexing='ij'); Z=nd.map_coordinates(z,[yy,xx],order=1); z0=float(z[95:105,95:105].mean())
+    HAG=np.where(has,np.clip(tp-dt,0,110 if FR else 70),0); off=np.median((z-dt[5::10,5::10])[has[5::10,5::10]]) if has.any() else 0; print('laser ground covers',has.mean().round(3),'offset',round(float(off),1)); m10=nd.uniform_filter(dt,10)[5::10,5::10]; h10=has[5::10,5::10]; z=np.where(h10,m10,z-off)
+z=z if FR else np.where(nd.binary_erosion(wm,iterations=1),-.4,np.maximum(z,.35) if sea else z); z=nd.gaussian_filter(z,.35 if LZ else .8); n=201
+if FR:      # 5 m grid, so quay walls and terraces stay steep; the river lies flat
+    rv=ras(sea,2000).astype(bool)&(ras([shapely.LineString(b['p']).buffer(b['w']/2+2) for b in json.load(open('spots/france_br.json'))],2000)==0); lv=float(np.median(dt[rv])); al=ras(sea,2000).astype(bool); dt=np.where(al,lv,dt); x_,y_=np.meshgrid(np.arange(2000)-999.5,999.5-np.arange(2000)); print('river level',round(lv,1))
+    gp=np.asarray(Image.open('spots/hd/france_p.png').resize((2000,2000),Image.BOX)).astype('f4'); gp=nd.uniform_filter(gp,(3,3,1)); MU=np.maximum(MU,nd.maximum_filter((gp[...,1]>gp[...,0]*1.0)&(gp[...,1]>gp[...,2]*1.06),5)); MU=np.where(ras([shapely.LineString(b['p']).buffer(b['w']/2+4) for b in json.load(open('spots/france_br.json'))]+[shapely.Point(0,0).buffer(84)],2000)>0,0,MU)
+    HAG=np.where(al|((x_-586)**2+(y_+579)**2<85**2),0,HAG); z=nd.uniform_filter(dt,5)[2::5,2::5]; n=401
+m_=z.shape[0]-1; yy,xx=np.meshgrid(np.linspace(0,m_,n),np.linspace(0,m_,n),indexing='ij'); Z=nd.map_coordinates(z,[yy,xx],order=1); c_=z.shape[0]//2; z0=float(z[c_-5:c_+5,c_-5:c_+5].mean())
 def at(x,y):
     x=np.asarray(x,float); y=np.asarray(y,float); u=np.clip((x+H)/(2*H)*(n-1),0,n-1.0001); v=np.clip((H-y)/(2*H)*(n-1),0,n-1.0001); j=u.astype(int); i=v.astype(int); a=u-j; b=v-i; A,B_,C_,D_=Z[i,j],Z[i,j+1],Z[i+1,j],Z[i+1,j+1]
     return np.where(a+b<=1,A+a*(B_-A)+b*(C_-A),D_+(1-a)*(C_-D_)+(1-b)*(B_-D_))
 # buildings
 GH=np.load(f'spots/{k}_h.npy') if os.path.exists(f'spots/{k}_h.npy') else None; out=[]; src=dict(measured=0,mapped=0,floors=0,estimated=0); seen=[]; foot=[]
-ROOF=dict(canada=.42,usa=.45,alaska=.5,florida=.42,bahamas=.45,cuba=.38,mexico=0,peru=.42,japan=1.15)[k]
+ROOF=dict(canada=.42,usa=.45,alaska=.5,florida=.42,bahamas=.45,cuba=.38,mexico=0,peru=.42,japan=1.15,france=0)[k]
 B=sorted(((P(r['geometry']),r) for r in L('bld') if not r['is_underground']),key=lambda a:-a[0].area); tree=None
 xp=lambda a,b:a[0]*b[1]-a[1]*b[0]
 def rect(p):
@@ -48,6 +53,29 @@ def split(p,dp=0):      # cut an L, T or U shape into boxes along the lines of i
             if best is None or v>best[0]: best=(v,G_)
     if not best or best[0]<f+.03: return [p]
     return [y for g in best[1] for y in split(g,dp+1)]
+def solid(p,dp=0):      # courtyards stay open: cut a ring-shaped block through its courtyards
+    p=shapely.Polygon(p.exterior,[r for r in p.interiors if shapely.Polygon(r).area>7])
+    if not p.interiors or dp>9: return [shapely.Polygon(p.exterior)]
+    r=max(p.interiors,key=lambda r:shapely.Polygon(r).area); c=shapely.Polygon(r).centroid; m,_=rect(shapely.Polygon(r)); d=(m[2]-m[1])/np.hypot(*(m[2]-m[1])) if m is not None else np.array([1.,0]); o=np.array([c.x,c.y])
+    try: g=[q for q in shapely.ops.split(p,shapely.LineString([o-d*400,o+d*400])).geoms if q.area>3]
+    except Exception: g=[]
+    return [y for q in g for y in solid(q,dp+1)] if len(g)>1 else [shapely.Polygon(p.exterior)]
+def attic(p,h):         # a steep zinc attic along the free walls, none where the neighbour's wall stands
+    P_=np.array(p.exterior.coords)[:-1]; P_=P_ if p.exterior.is_ccw else P_[::-1]; m=len(P_); E=np.roll(P_,-1,0)-P_; l=np.hypot(*E.T)
+    if m>40 or l.min()<.05: return None
+    U=E/l[:,None]; N_=np.c_[U[:,1],-U[:,0]]; free=[]
+    for i in range(m):
+        q=[P_[i]+E[i]*t+N_[i]*1.4 for t in(.25,.5,.75)]; free.append(sum(BM[min(1999,max(0,int(H-y))),min(1999,max(0,int(x+H)))]>h-4 for x,y in q)<2)
+    if not any(free): return None
+    I=[]
+    for i in range(m):
+        a,b=i-1,i; da,db=1.25*free[a],1.25*free[b]; cr=xp(U[a],U[b])
+        if abs(cr)<.17: v=P_[i]-(N_[a]*da+N_[b]*db)/2
+        else: A=P_[i]-N_[a]*da; B_=P_[i]-N_[b]*db; v=A+U[a]*xp(B_-A,U[b])/cr
+        if np.hypot(*(v-P_[i]))>4: return None
+        I.append(v)
+    q=shapely.Polygon(I)
+    return np.vstack([P_,I]) if q.is_valid and q.area>.3*p.area and q.exterior.is_ccw else None
 S2=np.stack(d['rgb'][:3],2)/1e4
 def rcol(q):
     if q.area<260: return -1
@@ -70,10 +98,11 @@ def fit(p,base,h,s,A):
                         M=np.c_[np.ones(len(F)),F]; ok=np.ones(len(F),bool)
                         for _ in range(3): co=np.linalg.lstsq(M[ok],v[ok],rcond=None)[0]; rs=abs(M@co-v); ok=rs<=max(.25,np.percentile(rs,80))
                         ev,rs_=co[0],co[1]; er=np.minimum(rs,3).mean()+(.02 if t_=='g' else .04 if t_=='h' else .1)
-                        if rs_>.5 and rs_/(wd/2 if t_!='s' else wd)<2.2 and ev>1.4 and er<best[0]: best=(er,rg,float(ev+rs_),float(rs_),dict(g=1,h=2,s=3)[t_])
-                return best[1],max(2.2,min(90,best[2])),best[3],best[4],1
+                        if rs_>.5 and (not FR or rs_<(2.6 if t_=='s' else 6)) and rs_/(wd/2 if t_!='s' else wd)<2.2 and ev>1.4 and er<best[0]: best=(er,rg,float(ev+rs_),float(rs_),dict(g=1,h=2,s=3)[t_])
+                return best[1],max(2.2,min(110,best[2])),best[3],best[4],1
     if ROOF and box and W1<17 and h<14 and p.area>12: return ring,h,min(W1/2*ROOF,h*.62 if k=='japan' else h*.42),2 if (k in('canada','usa','alaska','bahamas','florida') and int(p.area*10)%3==0) else 1,0
     return R0,h,0,0,0
+if FR: BM=np.where(ras([q for g,r in B for q in polys(g)],2000)>0,HAG,0); B=[(p,r) for g,r in B for q in polys(g) for p in solid(q)]
 for g,r in B:
     for q in polys(g):
         c=q.centroid
@@ -91,9 +120,12 @@ for g,r in B:
                     if v>2.2: h=v; s='measured'
             if h is None and r['num_floors']: h=3.1*r['num_floors']+.6; s='floors'
             if h is None: a=q.area; u=rng.random(); h=2.5 if a<25 or r['class'] in('shed','garage','roof') else 3.3+u*1.2 if a<120 else (4.2+u*2.6) if a<500 else 5.5+u*3; h*=1.7 if k=='japan' and 70<a<500 else 1; s='estimated'
-        h=min(max(h,2.2),70); c0=np.array(q.exterior.coords)[:-1]; gz=at(c0[:,0],c0[:,1]); b=float(gz.min())-z0; foot.append(q); U=[x for x in split(q)]; res=[]
+        h=min(max(h,2.2),110 if FR else 70); c0=np.array(q.exterior.coords)[:-1]; gz=at(c0[:,0],c0[:,1]); b=float(gz.min())-z0; foot.append(q); U=[x for x in split(q)]; res=[]
         for p_ in U:
-            f=fit(p_,b+z0,h,s,q.area); res.append(f)
+            f=fit(p_,b+z0,h,s,q.area)
+            if FR and f[3]==0 and 11<f[1]<34 and p_.area>45:
+                a_=attic(p_,f[1]); f=(a_,f[1],min(3.1,f[1]*.2),4,f[4]) if a_ is not None else f
+            res.append(f)
         if any(x[4] for x in res): s='measured'
         src[s]+=1; sd=int(rng.integers(0,1000)); col=rcol(q)
         for ring,ht,rf,ty,_ in res: ii=np.round(ring*10).astype(int); out.append([round(b*10)-3,round(ht*10)+3,round(rf*10),sd,int(s=='estimated'),ty,col]+ii[0].tolist()+np.diff(ii,axis=0).ravel().tolist())
@@ -106,13 +138,13 @@ WID=dict(motorway=14,trunk=12,primary=10,secondary=9,tertiary=8,residential=6.5,
 for r in L('road'):
     if r['subtype']!='road' or r['class'] is None: continue
     g=P(r['geometry']).intersection(shapely.box(-H-20,-H-20,H+20,H+20)); road+=[(q,WID.get(r['class'],5),r['class']) for q in (g.geoms if hasattr(g,'geoms') else [g]) if q.geom_type=='LineString' and not q.is_empty]
-rm=ras([q.buffer(w/2-.6) for q,w,c in road if w>3.5],2000).astype(bool); Cs=nd.gaussian_filter(np.where(far|w1|rm,0,C),1.0); hh=Cs
+rm=ras([q.buffer(w/2-(2.4 if FR else .6)) for q,w,c in road if w>3.5],2000).astype(bool); Cs=nd.gaussian_filter(np.where(far|w1|rm,0,C),1.0); hh=Cs
 pk=[]; R_=lambda h:np.clip(1.6+h*.2,2,6.5); occ=np.zeros_like(bm); cand=np.argwhere((nd.maximum_filter(Cs,5)==Cs)&(C>2.8)&~far&~w1&~rm); hv=C[cand[:,0],cand[:,1]]; o=np.argsort(-hv-rng.random(len(hv))*2)
 for q in o:
     i,j=cand[q]; 
     if occ[i,j]: continue
     r=float(R_(hv[q])); y_,x_=np.ogrid[-9:10,-9:10]; m=(y_*y_+x_*x_)<(r*(1.0 if hv[q]>9 else 1.3))**2; a,b_=max(0,i-9),max(0,j-9); sub=occ[a:i+10,b_:j+10]; sub|=m[9-(i-a):9-(i-a)+sub.shape[0],9-(j-b_):9-(j-b_)+sub.shape[1]]; pk.append((j-H+rng.random(),H-i-rng.random(),hv[q],r))
-CAP=16000; cut=''
+CAP=18000 if FR else 16000; cut=''
 if len(pk)>CAP: s=np.sort(rng.permutation(len(pk))[:CAP]); f=math.sqrt(len(pk)/CAP); cut=f' (from {len(pk)})'; pk=[(x,y,h,min(9,r*f)) for x,y,h,r in (pk[i] for i in s)]
 t=np.array(pk) if pk else np.zeros((0,4)); tz=at(t[:,0],t[:,1])-z0
 # ground picture: satellite colour, land use, water, streets
@@ -157,10 +189,13 @@ for q,w,c in road:
                     a=np.array(o.interpolate(min(o.length,s_+3)).coords[0])-np.array(o.interpolate(max(0,s_-3)).coords[0]); b=X[min(i+1,len(X)-1)]-X[max(0,i-1)]
                     if abs(xp(a,b))/(np.hypot(*a)*np.hypot(*b)+1e-6)>.45: ok[i]=0; break
     ii=np.round(X*10).astype(int); RB.append([round(w*10),NAR.index(c)+1 if c in NAR else 0,int(''.join(map(str,ok[:1]))),ii[0].tolist()+np.diff(ii,axis=0).ravel().tolist(),''.join(map(str,ok))])
-B64=lambda a:base64.b64encode(a.astype('u1').tobytes()).decode(); solid=ras(foot,1000).astype(bool)|(ras([shapely.Point(x,y).buffer(.5) for x,y,h,r in pk],1000).astype(bool)); cl=nd.distance_transform_edt(~solid)*2; cl=np.where(ras(W,1000)>0,0,cl)[::2,::2]; rd=ras([q.buffer(w/2+.5) for q,w,c in road if w>=3],500)
+B64=lambda a:base64.b64encode(a.astype('u1').tobytes()).decode(); solid=ras(foot,1000).astype(bool)|(ras([shapely.Point(x,y).buffer(.5) for x,y,h,r in pk],1000).astype(bool)); cl=nd.distance_transform_edt(~solid)*2; BR=json.load(open(f'spots/{k}_br.json')) if os.path.exists(f'spots/{k}_br.json') else []
+cl=np.where(ras(W,1000)>0,0,cl)
+if BR: cl=np.where(ras([shapely.LineString(b['p']).buffer(b['w']/2-.6,cap_style='flat') for b in BR if b['k'] in('stone','steel')],1000)>0,4,cl)
+cl=cl[::2,::2]; rd=ras([q.buffer(w/2+.5) for q,w,c in road if w>=3],500)
 q0=np.load(f'spots/{k}_w.npz'); wz=q0['z']; g2=np.linspace(-12000,12000,161); GX,GY=np.meshgrid(g2,-g2); ins=np.maximum(abs(GX),abs(GY)); wz=np.where(ins<H-90,at(np.clip(GX,-H,H),np.clip(GY,-H,H))-14,wz)-z0
 wa=q0['rgb'][:3]/1e4*2.6; wa=np.where(wa<=.0031308,wa*12.92,1.055*np.clip(wa,1e-6,1)**(1/2.4)-.055)*255; nod=q0['rgb'][:3].sum(0)<=0; wa=np.where(nod,np.array(shallow)[:,None,None]*.55,wa); Image.fromarray(np.clip(np.moveaxis(wa,0,2),0,255).astype('u1')).save(f'site/spot/{k}_w.jpg',quality=80,optimize=True) if os.path.isdir('site/spot') else 0
 pic=f'spots/hd/{k}_p.png'; ph=os.path.exists(pic)
 if ph: im=Image.open(pic); im.save(f'site/spot/{k}.jpg',quality=80,optimize=True)
-J=dict(n=n,photo=int(ph),r=RB,cl=B64(np.clip(cl*4,0,255)),rd=B64(rd),w=np.round(wz).astype(int).ravel().tolist(),h=H,z0=round(z0,1),z=np.round((Z-z0)*100).astype(int).ravel().tolist(),b=out,t=[v for (x,y,h,r),q in zip(pk,tz) for v in(round(x*10),round(y*10),round(float(q)*10),round(float(h)*10),round(r*10))]); J['nb']=len(foot); by=gzip.compress(json.dumps(J,separators=(',',':')).encode(),9,mtime=0); open(f'site/spot/{k}.bin','wb').write(by)
+J=dict(n=n,photo=int(ph),r=RB,cl=B64(np.clip(cl*4,0,255)),rd=B64(rd),w=np.round(wz).astype(int).ravel().tolist(),h=H,z0=round(z0,1),z=np.round((Z-z0)*100).astype(int).ravel().tolist(),b=out,t=[v for (x,y,h,r),q in zip(pk,tz) for v in(round(x*10),round(y*10),round(float(q)*10),round(float(h)*10),round(r*10))]); J['nb']=len(foot); J['br']=[{**b,'z':[round(v-z0,2) for v in b['z']]} for b in BR]; J.pop('br') if not BR else 0; by=gzip.compress(json.dumps(J,separators=(',',':')).encode(),9,mtime=0); open(f'site/spot/{k}.bin','wb').write(by)
 print(k,'buildings',len(foot),'parts',len(out),'roofs',np.bincount([o[5] for o in out],minlength=4).tolist(),src,'trees',len(pk),cut,'roads',len(road),'water',round(ras(W,400).mean()*100),'% ground',round(float(Z.min())),round(float(Z.max())),'m, kB',len(by)//1000,os.path.getsize(f'site/spot/{k}.jpg')//1000)

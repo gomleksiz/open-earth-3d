@@ -2,7 +2,7 @@
 
 A free 3D globe. So far: 75 detailed city tiles (central San Francisco, the Golden Gate, Alcatraz, Angel Island) with measured buildings and trees, moving traffic and street view; 34 landmarks around the world; nine places as 3D relief (Canada, United States, Alaska, Mexico, Peru, Japan, Cuba, the Bahamas, Florida); live weather from the NOAA forecast; and a night side that follows the real sun.
 
-The nine places have real land heights but no buildings or trees yet; those are being added spot by spot.
+Each of the nine places has one 3D town (2 x 2 km) with buildings, trees and street view: Squamish, Kitty Hawk, Sitka, Tizimín, Ollantaytambo, Shirakawa-go, Trinidad, Nassau and Key West. Outlines and trees are mapped from real data. Building heights are measured or mapped where a source has them and estimated for the rest; colours, windows and roof shapes are drawn. `pipeline/towns/` builds them.
 
 Open it: https://gomleksiz.github.io/open-earth-3d/
 

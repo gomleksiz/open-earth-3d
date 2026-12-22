@@ -26,6 +26,13 @@ To cover more ground, add tiles; the photo area must cover them.
 
 Landmarks: `sites.py` lists position and facing (facings are approximate); `s2sites.py` fetches ground imagery; `opt.mjs` compresses models; `packsites.py` writes the viewer files.
 
+## Country maps
+
+Peru, Cuba, the Bahamas, Florida, Alaska, Mexico, Japan, the United States and Canada as real 3D relief on the globe.
+Heights come from hand-made relief models (3 to 4 km between points on the larger maps), checked against the Copernicus DEM.
+The model smooths sharp summits, so famous peaks are raised to their known height. Mountains are drawn 3 times taller by default; a switch shows the real height.
+`pipeline/land_fetch.py` gets colours and heights, `land_make.py` builds a map, `land_list.py` writes the menu.
+
 ## What is measured and what is estimated
 
 Measured: ground, roof shapes, building outlines and heights, tree positions and crown shapes (lidar, 2023; parts of the Marin side 2010); ground and roof colour (USDA NAIP photo, 18 May 2022).

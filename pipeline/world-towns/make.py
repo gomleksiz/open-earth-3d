@@ -155,14 +155,21 @@ for q in o:
 CAP=9000; cut=''
 if len(pk)>CAP: s=np.sort(rng.permutation(len(pk))[:CAP]); f=math.sqrt(len(pk)/CAP); cut=f' (from {len(pk)})'; pk=[(x,y,h,min(9,r*f)) for x,y,h,r in (pk[i] for i in s)]
 t=np.array(pk) if pk else np.zeros((0,4)); tz=at(t[:,0],t[:,1])-z0
+def sharpen(a):     # Real-ESRGAN (realesr-general-x4v3, BSD-3): 200 x 200 real points -> 800 x 800, keeping their average colour
+    import onnxruntime as ort; o_=ort.SessionOptions(); o_.intra_op_num_threads=2; S=ort.InferenceSession(os.environ.get('SHARP','site/sharp.onnx'),o_,providers=['CPUExecutionProvider']); a=a.reshape(3,200,2,200,2).mean((2,4))/255; o=np.zeros((3,800,800),'f4'); q=np.pad(a,((0,0),(10,10),(10,10)),mode='reflect').astype('f4')
+    for i in(0,100):
+        for j in(0,100): o[:,i*4:i*4+400,j*4:j*4+400]=S.run(None,{'x':q[None,:,i:i+120,j:j+120]})[0][0][:,40:440,40:440]
+    for _ in range(2): e=a-o.reshape(3,200,4,200,4).mean((2,4)); o+=np.stack([nd.zoom(c,4,order=1,grid_mode=True,mode='nearest') for c in e])
+    return (o*255).clip(0,255)
 # ground picture: satellite colour, land use, water, streets
 N=2048; px=N/2/H; a=d['rgb'][:3]/1e4*2.6; a=np.where(a<=.0031308,a*12.92,1.055*np.clip(a,1e-6,1)**(1/2.4)-.055)*255; b5=nd.binary_dilation(nd.zoom(bm.astype('u1'),.2,order=0).astype(bool),iterations=1)
+a=sharpen(a); b5=nd.binary_dilation(nd.zoom(bm.astype('u1'),.4,order=0).astype(bool),iterations=2)      # 10 m photo sharpened 4x
 base=[]                                       # leave the roofs out of the ground colour
 for c in a:                                   # fill in under the houses from the ground nearby, never black
     w=(~b5).astype('f4'); f_=np.full(c.shape,np.median(c[~b5]),'f4')
-    for sg in(24,8,3,1.4): sw=nd.gaussian_filter(w,sg); m_=np.clip(sw*4,0,1); f_=f_*(1-m_)+nd.gaussian_filter(c*w,sg)/np.maximum(sw,1e-4)*m_
-    base.append(np.where(b5,f_,c*.7+f_*.3))
-base=np.stack([nd.zoom(c,N/400,order=1) for c in base],2); g3=nd.gaussian_filter(rng.standard_normal((N,N)),.7)*7+nd.gaussian_filter(rng.standard_normal((N,N)),5)*35; base=np.clip(base*.97+g3[...,None],0,255); im=Image.fromarray(base.astype('u1')).convert('RGB'); D=ImageDraw.Draw(im,'RGBA'); q2=lambda c:[((x+H)*px,(H-y)*px) for x,y in c]
+    for sg in(48,16,6,2.8): sw=nd.gaussian_filter(w,sg); m_=np.clip(sw*4,0,1); f_=f_*(1-m_)+nd.gaussian_filter(c*w,sg)/np.maximum(sw,1e-4)*m_
+    base.append(np.where(b5,f_,c))
+base=np.stack([nd.zoom(c,N/c.shape[0],order=1) for c in base],2); g3=nd.gaussian_filter(rng.standard_normal((N,N)),.7)*7+nd.gaussian_filter(rng.standard_normal((N,N)),5)*35; base=np.clip(base*.97+g3[...,None],0,255); im=Image.fromarray(base.astype('u1')).convert('RGB'); D=ImageDraw.Draw(im,'RGBA'); q2=lambda c:[((x+H)*px,(H-y)*px) for x,y in c]
 for r in L('use'):
     col={'pitch':(88,140,72,170),'grass':(110,146,80,130),'park':(106,142,78,90),'golf':(110,150,80,90),'school':(150,140,120,40),'parking':(120,120,122,150),'beach':(226,208,166,200),'cemetery':(130,150,105,90)}.get(r['class'] or '',None) or {'park':(106,142,78,80)}.get(r['subtype'],None)
     if col and 'Poly' in r['geometry'].geom_type:

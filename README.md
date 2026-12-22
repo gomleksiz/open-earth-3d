@@ -43,7 +43,7 @@ Links: `?town=ID`, `?country=ID`, `?town=ID&v=x,y,distance,turn,tilt`, `?country
 
 - `viewer/` serve this folder with any web server (`python3 -m http.server`) and open it
 - `models/` GLB files in metres, y up; open in Blender, Unity, Unreal or Godot. Buildings for the first nine tiles, vehicles, signs, houses and trains; trees for Civic Center only (run `glb.py <outdir> trees` for the rest)
-- `models/vehicles/` cars, emergency vehicles, trucks, a motorcycle, a motor boat and a person; `pipeline/people.mjs` builds the newer ones
+- `models/vehicles/` cars, emergency vehicles, trucks, a motorcycle, a motor boat, five ships (`vessels.glb`: cruise ship, research catamaran, survey boat, fishing boat, submarine; built by `pipeline/ships.py`) and a person; `pipeline/people.mjs` builds the newer ones
 - `pipeline/` the code that builds everything from public data
 - `tests/` browser checks (Playwright)
 

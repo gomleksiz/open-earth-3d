@@ -28,6 +28,11 @@ The city models come only from public-domain sources: USGS 3DEP lidar and USDA N
 | `truck.json`, `mixer.json`, `bus.json`, `school.json`, `car.json`, `light.json`, `stop.json` | Models by the project owner, detail added by code | CC0 1.0 |
 | `roads.json`, `signs.json` | DataSF street lines, signals, stop signs and speed limits (PDDL) | Public domain |
 | `places.json` | Natural Earth | Public domain |
+| `flags.webp`, `flags.json` | flag-icons 7.9 by Panayiotis Lipiridis | MIT |
+| `orbit.js` | satellite.js 6.0.2, (c) 2013 Shashwat Kandadai, UCSC Jack Baskin School of Engineering | MIT; keep its notice |
+| `zones.json` | Time zone of each place in `places.json`, from timezone-boundary-builder (OpenStreetMap) via timezonefinder | ODbL: (c) OpenStreetMap contributors |
+| `cars.js` typical day | Average shape of the Paris counters in `spot/france_t.json` | ODbL: credit Ville de Paris |
+| `space.js`, `launch.js`, `flags.js`, `models.js`, `photos.js` | Models of satellites, rockets, tanks and guards drawn by code for this project | Same as the project's code |
 | `three.module.min.js`, `GLTFLoader.js`, `BufferGeometryUtils.js` | three.js | MIT; keep its notice |
 
 `city/*.jpg` and `lm/*-1.jpg` were upscaled 4x with Real-ESRGAN (model BSD-3).
@@ -37,6 +42,8 @@ Landmark note: CC0 covers these 3D models, not rights that others may hold in th
 Live weather and air quality are not stored here: `weather.js` reads the NOAA GFS and GEFS-Aerosols forecasts (U.S. public domain) from NOAA's open data buckets while the page is open.
 
 Flights: the planes on the globe and on the runways are examples, not real flights. Live flights are an option that is off at first and needs the relay in `relay/`. Only when a visitor switches it on, the map asks the relay for aircraft near the place you look at (rounded to about 10 km), and it asks [adsb.lol](https://www.adsb.lol/). Data: adsb.lol, available under the Open Database License (ODbL) 1.0. No flight data is stored here.
+
+Read while the page is open, not stored here: road counters of Finland (Fintraffic / digitraffic.fi, CC BY 4.0) and Norway (Statens vegvesen, NLOD); satellite orbits from CelesTrak, asked at most every 2 hours as its usage policy wants; upcoming launches from Launch Library 2 by The Space Devs. If you run a busy site, read their terms first.
 
 World search is not stored here either: when someone picks "Search the whole world", `search.js` sends the typed text to Photon (photon.komoot.io), a free search of OpenStreetMap. Results: © OpenStreetMap contributors, ODbL. For a busy site, run your own Photon server.
 

@@ -18,6 +18,16 @@ Some places are built by hand instead of from plain blocks (`viewer/own.js`, `vi
 
 Airports everywhere get painted runways, taxiways, control towers, parked planes with jet bridges, and service vehicles that drive around them. *Layers > Planes and airport vehicles* also shows planes landing and taking off, and flights around the globe. These are examples, and the credit line says so. Real flights are an option, *Layers > Live flights*, off at first. They need a small free relay: [relay/README.md](relay/README.md).
 
+**Traffic.** Cars drive on the correct side, follow one-way streets and speed limits, and their number follows the hour. Finland is live (road counters, minutes old). Norway uses the counts of the same hour last week. Paris uses its own counters (typical week). Everywhere else it is a typical day at the local time, because no free live source covers the whole world.
+
+**Space.** Zoom out to see about 230 satellites where they are now (orbits from CelesTrak), and follow the Space Station, Hubble or any other. *Layers > Upcoming rockets* lists the next launches (Launch Library 2, The Space Devs), with each rocket on its pad at real size. When a rocket really launches, *Watch* shows the flight in real time: lift-off, stage separation, nose cone, booster landing and orbit. It follows the published launch time and a typical flight of that rocket family; it is not data from the rocket.
+
+**Flags, border and war models.** Flagpoles at real size stand along the streets with the flag of the country. Guards and towers on the Korean border, and tanks and aircraft in countries at war (`wars.json`), are **made up**: random places on every visit, no real positions, numbers or markings.
+
+**Your own photos.** *Layers > Your photos and 3D models* adds a photo, a 360 photo or a GLB model. A photo with GPS goes to the place where it was taken. You can hang it on a wall, or stand inside a 360 photo in street view. The files stay in the visitor's browser and are never uploaded. To get a 3D model from photos, use a free photogrammetry program such as Meshroom, COLMAP or RealityScan and save it as GLB.
+
+No account of any kind is needed to use the map.
+
 Trees stand where the map has them and where the satellite or aerial photo shows green crowns.
 
 Open it: https://gomleksiz.github.io/open-earth-3d/

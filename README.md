@@ -1,6 +1,6 @@
 # Open Earth 3D
 
-**Every mapped building on Earth, in 3D.** Zoom in on any country, press *See every building here in 3D*, or search an address, a city or coordinates. The viewer streams the buildings, streets, lakes and ground heights around that point from open map archives, and builds the next 2 km as you move on. Zooming in from the globe stays under your pointer: newer Sentinel-2 photos load and are sharpened on the way down, then the buildings appear. This part is still beta.
+**Every mapped building on Earth, in 3D.** Zoom in on any country, press *See every building here in 3D*, or search an address, a city or coordinates. The viewer streams the buildings, streets, lakes and ground heights around that point from open map archives, and builds the next 2 km as you move on. Building outlines, streets and land use are mapped. Fronts, shops, most roof shapes, lamps, crossings and parked cars are drawn to suit the region. In France and the 48 joined US states a finer aerial photo follows the viewer. Zooming in from the globe stays under your pointer: newer Sentinel-2 photos load and are sharpened on the way down, then the buildings appear. This part is still beta.
 
 A free 3D globe. So far: 75 detailed city tiles (central San Francisco, the Golden Gate, Alcatraz, Angel Island) with measured buildings and trees, moving traffic and street view; 34 landmarks around the world; 215 countries and places as 3D relief, with a 3D town of real buildings and trees in 211 of them; live weather and air quality from NOAA forecasts; search by address, place or coordinates; and a night side that follows the real sun.
 
@@ -18,7 +18,7 @@ Open it: https://gomleksiz.github.io/open-earth-3d/
 
 ## Add it to your project
 
-Press *Add to your project* in the viewer to copy a snippet for the place you are looking at. Everything streams from the site; there is nothing to install.
+Open *Layers*, press *Add to your project* in the viewer to copy a snippet for the place you are looking at. Everything streams from the site; there is nothing to install.
 
 Any web page:
 

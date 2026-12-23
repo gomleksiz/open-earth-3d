@@ -14,6 +14,12 @@ Each of the nine places has one 3D town (2 x 2 km) with buildings, trees and str
 
 Live places (`viewer/live.js`) show every building in Overture Maps (OpenStreetMap, Microsoft, Google and others). Places nobody has mapped yet stay empty. Heights are mapped where the data has them, taken from the number of floors, or estimated from size; roofs, windows and colours are drawn in a regional style. Trees are mapped, or placed on dark green spots in the photo and inside mapped woods. The photo is the clearest recent Sentinel-2 image (10 m), sharpened 4x in your browser with Real-ESRGAN; the added detail is a guess, the colours are kept. In France it is the IGN aerial photo and in the United States the USGS one, when their servers answer. In the Netherlands, Switzerland and 446 cities and wards of Japan, `viewer/real.js` swaps the drawn boxes nearest to you for official measured 3D models with their real roof shapes, up to a size limit so that it still loads; windows and wall colours are drawn.
 
+Some places are built by hand instead of from plain blocks (`viewer/own.js`, `viewer/stadium.js`): the Las Vegas Strip with its hotels, Sphere, big wheel and dancing fountains, the Empire State Building, and about 25 famous stadiums. Every other mapped stadium gets stands, a facade and its field from its own outline. Their shapes follow maps, photos and published sizes, but details are simplified.
+
+Airports everywhere get painted runways, taxiways, control towers, parked planes with jet bridges, and service vehicles that drive around them. *Layers > Planes and airport vehicles* also shows planes landing and taking off, and flights around the globe. These are examples, and the credit line says so. Real live flights need a small free relay: [relay/README.md](relay/README.md).
+
+Trees stand where the map has them and where the satellite or aerial photo shows green crowns.
+
 Open it: https://gomleksiz.github.io/open-earth-3d/
 
 ## Add it to your project

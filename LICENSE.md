@@ -22,6 +22,8 @@ The city models come only from public-domain sources: USGS 3DEP lidar and USDA N
 | Measured buildings in live places (streamed, not stored here) | Netherlands: 3DBAG by tudelft3d and 3DGI; Switzerland: swissBUILDINGS3D, © swisstopo (Federal Office of Topography); Japan: 3D city models of Project PLATEAU, Ministry of Land, Infrastructure, Transport and Tourism (MLIT) and its cities, changed: placed on the map's own ground, with drawn windows and colours | CC BY 4.0; swisstopo free geodata terms (name the source); CC BY 4.0 |
 | `addr/*.json` (street addresses) | San Francisco: City of San Francisco (PDDL); Sitka and Kitty Hawk: US National Address Database; Key West: Monroe County, Florida; all through Overture Maps 2026-12 | Public domain |
 | `police.json`, `van.json`, `ambulance.json`, `fire.json`, `tow.json`, `pickup.json`, `moto.json`, `walker.json`, `boat.json`, `ships.json` | Built by code for this project, after simple models from the project owner | CC0 1.0 |
+| `own.js`, `stadium.js`, `planes.js`, `air.js` (Las Vegas hotels, fountains, stadiums, runways, planes and more) | Drawn by code for this project, on outlines and positions from Overture Maps and OpenStreetMap; no logos or airline names | CC0 1.0 for the models; positions: ODbL |
+| `gse.json` (airport service vehicles) | Vehicles from the project owner's own airport set, packed smaller | CC0 1.0 |
 | `night.jpg` | NASA "Earth's City Lights" (C. Mayhew and R. Simmon, NASA/GSFC; DMSP data from NOAA/NGDC) | Free to reuse; NASA asks for credit |
 | `truck.json`, `mixer.json`, `bus.json`, `school.json`, `car.json`, `light.json`, `stop.json` | Models by the project owner, detail added by code | CC0 1.0 |
 | `roads.json`, `signs.json` | DataSF street lines, signals, stop signs and speed limits (PDDL) | Public domain |
@@ -30,9 +32,11 @@ The city models come only from public-domain sources: USGS 3DEP lidar and USDA N
 
 `city/*.jpg` and `lm/*-1.jpg` were upscaled 4x with Real-ESRGAN (model BSD-3).
 
-Landmark note: CC0 covers these 3D models, not rights that others may hold in the real structures or their names. Some modern ones (for example the Atomium, Burj Khalifa, Petronas Towers, Space Needle, Empire State Building, Sydney Opera House) have trademarks or design rights in some countries. Check before using a name or likeness as a brand or on merchandise.
+Landmark note: CC0 covers these 3D models, not rights that others may hold in the real structures or their names. Some modern ones (for example the Las Vegas hotels and Sphere, stadiums, the Atomium, Burj Khalifa, Petronas Towers, Space Needle, Empire State Building, Sydney Opera House) have trademarks or design rights in some countries. Check before using a name or likeness as a brand or on merchandise.
 
 Live weather and air quality are not stored here: `weather.js` reads the NOAA GFS and GEFS-Aerosols forecasts (U.S. public domain) from NOAA's open data buckets while the page is open.
+
+Flights: the planes on the globe and on the runways are examples, not real flights. Live flights are possible with the relay in `relay/`; then the map asks it for aircraft near the place you look at (rounded to about 10 km), and it asks [adsb.lol](https://www.adsb.lol/). Data: adsb.lol, available under the Open Database License (ODbL) 1.0. No flight data is stored here.
 
 World search is not stored here either: when someone picks "Search the whole world", `search.js` sends the typed text to Photon (photon.komoot.io), a free search of OpenStreetMap. Results: © OpenStreetMap contributors, ODbL. For a busy site, run your own Photon server.
 

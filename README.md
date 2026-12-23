@@ -39,6 +39,18 @@ console.log(await list()); // every country and town
 
 Links: `?town=ID`, `?country=ID`, `?town=ID&v=x,y,distance,turn,tilt`, `?country=ID&at=lat,lon,distance`, `?live=lat,lon`; add `embed=1` to hide the menus. For heavy traffic, copy the `viewer/` folder to your own server. Keep the credits in [LICENSE.md](LICENSE.md).
 
+## Your own copy
+
+Nothing you do in your game or page changes this project. Each visitor loads the scenery into their own page: move it, repaint it or delete parts of it, and only your version changes. The site has no way to save changes back to the original files.
+
+Streamed places do get the updates made here. To edit the files themselves, or to keep a version that never changes, make your own copy:
+
+1. Press [Fork](https://github.com/gomleksiz/open-earth-3d/fork) (free GitHub account), or [download everything](https://github.com/gomleksiz/open-earth-3d/archive/refs/heads/main.zip) (large) and put it on your own server.
+2. In your fork, open *Settings*, *Pages*, choose *Deploy from a branch*, then `main` and `/ (root)`.
+3. Your copy is at `https://YOUR-NAME.github.io/open-earth-3d/`. Use that address in place of the one in the examples above; the snippets in your copy's *Add to your project* panel already do.
+
+Changes in a fork stay in the fork. They reach this project only if the owner accepts a pull request.
+
 ## Files
 
 - `viewer/` serve this folder with any web server (`python3 -m http.server`) and open it

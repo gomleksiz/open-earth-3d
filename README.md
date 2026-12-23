@@ -16,7 +16,7 @@ Live places (`viewer/live.js`) show every building in Overture Maps (OpenStreetM
 
 Some places are built by hand instead of from plain blocks (`viewer/own.js`, `viewer/stadium.js`): the Las Vegas Strip with its hotels, Sphere, big wheel and dancing fountains, the Empire State Building, and about 25 famous stadiums. Every other mapped stadium gets stands, a facade and its field from its own outline. Their shapes follow maps, photos and published sizes, but details are simplified.
 
-Airports everywhere get painted runways, taxiways, control towers, parked planes with jet bridges, and service vehicles that drive around them. *Layers > Planes and airport vehicles* also shows planes landing and taking off, and flights around the globe. These are examples, and the credit line says so. Real live flights need a small free relay: [relay/README.md](relay/README.md).
+Airports everywhere get painted runways, taxiways, control towers, parked planes with jet bridges, and service vehicles that drive around them. *Layers > Planes and airport vehicles* also shows planes landing and taking off, and flights around the globe. These are examples, and the credit line says so. Real flights are an option, *Layers > Live flights*, off at first. They need a small free relay: [relay/README.md](relay/README.md).
 
 Trees stand where the map has them and where the satellite or aerial photo shows green crowns.
 

@@ -36,7 +36,7 @@ Landmark note: CC0 covers these 3D models, not rights that others may hold in th
 
 Live weather and air quality are not stored here: `weather.js` reads the NOAA GFS and GEFS-Aerosols forecasts (U.S. public domain) from NOAA's open data buckets while the page is open.
 
-Flights: the planes on the globe and on the runways are examples, not real flights. Live flights are possible with the relay in `relay/`; then the map asks it for aircraft near the place you look at (rounded to about 10 km), and it asks [adsb.lol](https://www.adsb.lol/). Data: adsb.lol, available under the Open Database License (ODbL) 1.0. No flight data is stored here.
+Flights: the planes on the globe and on the runways are examples, not real flights. Live flights are an option that is off at first and needs the relay in `relay/`. Only when a visitor switches it on, the map asks the relay for aircraft near the place you look at (rounded to about 10 km), and it asks [adsb.lol](https://www.adsb.lol/). Data: adsb.lol, available under the Open Database License (ODbL) 1.0. No flight data is stored here.
 
 World search is not stored here either: when someone picks "Search the whole world", `search.js` sends the typed text to Photon (photon.komoot.io), a free search of OpenStreetMap. Results: © OpenStreetMap contributors, ODbL. For a busy site, run your own Photon server.
 

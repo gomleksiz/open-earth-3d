@@ -26,6 +26,7 @@ Open `/admin`. Reported photos come first; they are already hidden. Then come ne
 - Hidden notes in the file (place, time, phone) are removed, in the browser and again by the service.
 - Inside photos and 3D model files cannot be shared.
 - Every sender chooses the exact place or about 100 m off.
+- An approved photo shows only when its place has enough approved photos within about 45 m (3 at first; change it on `/admin`, 1 shows each photo at once). Each photo stays its own 3D piece; they are not melted into one model.
 - One report hides a photo until you look. If you show it again, it takes three, except for "it shows me" and "it shows my home", which always hide it.
 - The sender can take a photo back with *Stop sharing*.
 - 10 photos and 10 reports a day per visitor, 200 waiting, 850 in all (the free database holds 500 MB). Visitor addresses are never stored, only a code that changes daily.

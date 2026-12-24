@@ -1,0 +1,1 @@
+P=ve/Scripts/python; $P pose.py $1 >/dev/null; $P swap.py $1 | tail -2; $P tex.py $1 $2 $3 $4 4096 2>&1 | grep -v Warn | tail -5; $P glb.py $2.npz $2.png ../oe3d/viewer/ph/$2.glb 4096 80 $2.json; $P glb.py $2.npz $2.png ../oe3d/viewer/ph/$2_s.glb 2048 78 >/dev/null

@@ -16,6 +16,10 @@ Live places (`viewer/live.js`) show every building in Overture Maps (OpenStreetM
 
 Some places are built by hand instead of from plain blocks (`viewer/own.js`, `viewer/stadium.js`): the Las Vegas Strip with its hotels, Sphere, big wheel and dancing fountains, the Empire State Building, and about 25 famous stadiums. Every other mapped stadium gets stands, a facade and its field from its own outline. Their shapes follow maps, photos and published sizes, but details are simplified.
 
+Helsinki, Melbourne, Prague, Auckland and the Sunshine Coast are shown as whole cities made from aerial photos (`viewer/mesh3d.js`, a small loader for 3D Tiles and I3S scene layers; the list is `viewer/mesh3d.json`). They stream from the cities' own servers. Street view keeps the drawn town.
+
+*Layers > Real photo buildings* lists buildings made from hundreds of drone photos each (photogrammetry), standing in their real streets, and the Brandenburg Gate on Pariser Platz. The list is `viewer/photo3d.json`; `pipeline/photos/` paints a scanned shape from its photos (`one.sh`), `pipeline/brandenburg.py` builds the gate.
+
 Airports everywhere get painted runways, taxiways, control towers, parked planes with jet bridges, and service vehicles that drive around them. *Layers > Planes and airport vehicles* also shows planes landing and taking off, and flights around the globe. These are examples, and the credit line says so. Real flights are an option, *Layers > Live flights*, off at first. They need a small free relay: [relay/README.md](relay/README.md).
 
 *Layers > Snowy mountains* paints high mountains white. It is an estimate from height, latitude and the time of year, not a measurement. *Layers > 3D weather* draws clouds, rain and snow in 3D where the NOAA forecast has them now, and can fly to a place where it rains or snows. When it snows, towns turn white and the cars stop; when it rains, fewer people are out and they carry umbrellas. The menu can also pretend rain, a storm or snow, and says so. *Layers > Planes and satellites at real size* draws them at their true size; dots show where the small ones are.

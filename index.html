@@ -15,12 +15,12 @@ main p{font-size:clamp(17px,2vw,21px);margin:0 0 24px;max-width:34em;text-wrap:p
 nav{display:flex;flex-wrap:wrap;gap:12px}nav a{display:block;min-width:220px;padding:14px 20px;border-radius:9px;text-decoration:none;color:#14171c;background:#ffd23f;font-weight:600;font-size:18px;line-height:1.25}nav small{display:block;font-weight:400;font-size:14px;margin-top:2px}nav a+a{background:#05070bcc;color:#f4f3ef;box-shadow:inset 0 0 0 1px #8b9097}nav a:hover{filter:brightness(1.1)}
 a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 footer{position:relative;display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;padding:22px clamp(20px,5vw,72px) 20px;font-size:14px}#cap{flex:1 1 260px}#cap span{display:block;color:#c4c6c4;font-size:12px}
-#dots{display:flex}#dots button,#stop{width:32px;height:44px;border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0}#dots i{display:block;width:10px;height:10px;margin:auto;border-radius:50%;box-shadow:inset 0 0 0 2px #f4f3ef}#dots [aria-current=true] i{background:#ffd23f;box-shadow:none}#stop{width:auto;padding:0 6px;text-decoration:underline;text-underline-offset:3px}#mus{height:44px;padding:0 16px;border:0;border-radius:22px;background:#05070bcc;box-shadow:inset 0 0 0 1px #8b9097;color:inherit;font:inherit;cursor:pointer}#mus[aria-pressed=true]{background:#ffd23f;color:#14171c;box-shadow:none}
+#dots{display:flex}#dots button,#stop{width:22px;height:32px;border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0}#dots i{display:block;width:7px;height:7px;margin:auto;border-radius:50%;box-shadow:inset 0 0 0 1.5px #f4f3ef}#dots [aria-current=true] i{background:#ffd23f;box-shadow:none}#stop{width:auto;padding:0 6px;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 </style></head><body>
 <div id="show" aria-hidden="true"></div><div id="shade"></div>
 <main><h1>Open Earth 3D</h1><p>Fly around a real globe with 3D mountains, towns, weather, planes and satellites. It is free, and you can use its places in your own project.</p>
 <nav aria-label="Start"><a href="viewer/">Start exploring<small>Open the globe</small></a><a href="browse.html">Start browsing<small>Pick places for your own project</small></a></nav></main>
-<footer><div id="cap" role="status"></div><div id="dots"></div><button id="stop">Pause pictures</button><button id="mus" aria-pressed="false">Play music</button></footer>
+<footer><div id="cap" role="status"></div><div id="dots"></div><button id="stop">Pause</button></footer>
 <script>
 const OSM='Outlines: © OpenStreetMap contributors, Microsoft, Google, via Overture Maps (ODbL)',IGN=OSM+' | Heights, trees, buildings: IGN LiDAR HD and BD TOPO | Photo: IGN (Licence Ouverte)';
 const L=[['paris-sunset','Sunset in Paris',IGN],['alps','The snowy Alps in Switzerland','Contains modified Copernicus Sentinel data 2021, ESA WorldCover (CC BY 4.0) | Heights: Terrarium tiles, Copernicus DEM'],['station','The Space Station at its real size','NASA Blue Marble | Satellites: CelesTrak'],['paris-snow','Pretend snow in Paris',IGN],['iceland-snow','Húsavík, Iceland, in the snow',OSM+' | Trees: Meta and WRI (CC BY 4.0) | Ground: Copernicus Sentinel-2 and DEM'],['paris-night','Paris at night',IGN]];
@@ -28,9 +28,6 @@ const $=i=>document.getElementById(i),pics=[];let at=-1,timer=0,run=!matchMedia(
 const pic=i=>pics[i]??=(()=>{const m=new Image;m.alt='';m.src='home/'+L[i][0]+'.jpg';$('show').append(m);return m})();
 function go(i){clearTimeout(timer);i=(i+L.length)%L.length;const m=pic(i),show=()=>{if(want!==i)return;pics.forEach(p=>p.classList.toggle('on',p===m));at=i;$('cap').textContent=L[i][1];const s=document.createElement('span');s.textContent=L[i][2];$('cap').append(s);[...$('dots').children].forEach((b,j)=>b.setAttribute('aria-current',j==i));pic((i+1)%L.length);if(run)timer=setTimeout(()=>go(i+1),7000)};want=i;m.complete&&m.naturalWidth?show():(m.onload=show,m.onerror=()=>{if(want===i)timer=setTimeout(()=>go(i+1),1500)})}
 let want=0;L.forEach(([,n],i)=>{const b=document.createElement('button');b.setAttribute('aria-label','Picture '+(i+1)+': '+n);b.append(document.createElement('i'));b.onclick=()=>go(i);$('dots').append(b)});
-const lab=()=>{$('stop').textContent=run?'Pause pictures':'Play pictures';$('cap').setAttribute('aria-live',run?'off':'polite')};$('stop').onclick=()=>{run=!run;lab();run?go(at+1):clearTimeout(timer)};lab();go(0);
-// music starts only when someone presses the button, and rests while the page is hidden
-let M,wants=false;const mb=$('mus'),ml=()=>{mb.textContent=wants?'Stop music':'Play music';mb.setAttribute('aria-pressed',wants)};
-mb.onclick=async()=>{wants=!wants;ml();try{M??=(await import('./home/music.js')).music();await M.set(wants&&!document.hidden)}catch{wants=false;ml();mb.textContent='No sound here'}};
-document.addEventListener('visibilitychange',()=>M?.set(wants&&!document.hidden));
+const lab=()=>{$('stop').setAttribute('aria-label',run?'Pause pictures':'Play pictures');$('stop').textContent=run?'Pause':'Play';$('cap').setAttribute('aria-live',run?'off':'polite')};$('stop').onclick=()=>{run=!run;lab();run?go(at+1):clearTimeout(timer)};lab();go(0);
+import('./home/player.js').then(m=>m.player(document.querySelector('footer')));
 </script></body></html>

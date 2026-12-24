@@ -34,6 +34,9 @@ The city models come only from public-domain sources: USGS 3DEP lidar and USDA N
 | `cars.js` typical day | Average shape of the Paris counters in `spot/france_t.json` | ODbL: credit Ville de Paris |
 | `space.js`, `launch.js`, `flags.js`, `models.js`, `photos.js` | Models of satellites, rockets, tanks and guards drawn by code for this project | Same as the project's code |
 | `depth.onnx` | Depth Anything V2 Small (Lihe Yang and others), ONNX export by Fabio Milentiansen Sim, made smaller here (8-bit and 16-bit weights) | Apache License 2.0, text in `viewer/APACHE-2.0.txt` |
+| `faces.onnx` | Ultra-Light-Fast-Generic-Face-Detector-1MB, Copyright (c) 2019 linzai | MIT |
+| `plates.onnx` | open-image-models, YOLOv9-t licence plate model, Copyright (c) 2024 ankandrew | MIT |
+| Photos shared by visitors | Their senders | CC0; not stored in this repository |
 | `three.module.min.js`, `GLTFLoader.js`, `BufferGeometryUtils.js` | three.js | MIT; keep its notice |
 
 `city/*.jpg` and `lm/*-1.jpg` were upscaled 4x with Real-ESRGAN (model BSD-3).

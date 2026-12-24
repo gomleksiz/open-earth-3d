@@ -26,6 +26,8 @@ Airports everywhere get painted runways, taxiways, control towers, parked planes
 
 **Your own photos.** *Layers > Your photos and 3D models* adds a photo, a 360 photo or a GLB model, from a file or straight from the phone's camera. Every item needs the coordinates of the filmed area: from the photo's GPS, *Find my location*, a saved place, or typed in. A flat photo turns into a 3D scene by itself (`depth.js`, a small AI model that runs in the browser); it shows only the side the camera saw. Tick *This is an inside photo* for a room: it is not shown outdoors, and *Step inside* opens it. Photos, saved places and location stay in the visitor's browser and are never uploaded. For a full model you can walk around, use many photos and a free photogrammetry program such as Meshroom, COLMAP or RealityScan, and save it as GLB.
 
+**Community photos.** Visitors can share a photo with everyone, but only after the owner approves it, and a face only shows with that person's permission. It is off until you set up the free service in `community/`.
+
 No account of any kind is needed to use the map.
 
 Trees stand where the map has them and where the satellite or aerial photo shows green crowns.

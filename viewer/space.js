@@ -1,4 +1,5 @@
 // Live satellites (orbits from CelesTrak, worked out here every second) and upcoming rocket launches (Launch Library 2, The Space Devs). Models are drawn by code.
+import{dots}from'./dots.js';
 import{json2satrec,propagate,gstime,eciToGeodetic}from'./orbit.js';import{builder,herd,placer}from'./models.js';import{flight,kindOf,tallOf,whole,END}from'./launch.js';
 const{PI,cos,sin,atan2,max,min,hypot}=Math,D=PI/180,GOLD=0xc9a24a,W=0xe9ebee,GR=0x9aa2ab;
 const SAT={
@@ -11,7 +12,8 @@ const SAT={
 const NAME={iss:'space station',css:'space station',hst:'telescope',gps:'GPS satellite',sat:'satellite',rb:'used rocket stage'};
 const RK={ tower(T){const b=builder(T),k=0xa8452f;for(const x of[-.03,.03])for(const y of[-.03,.03])b.box(-.13+x,y,.5,.007,.007,1,k);for(let i=1;i<12;i++){b.box(-.13,.0,i/12,.066,.066,.006,k)}b.box(-.07,0,.86,.09,.012,.012,k);b.box(-.07,0,.55,.09,.012,.012,k);b.box(0,0,-.004,.3,.24,.012,0x8d9095);return b}};
 const near=(a,b)=>Math.abs(a-b)<4e-4;
-export function space({T,RE,vec,scene,earth,S,cam,coarse,calm,keep,now=()=>Date.now()}){const G=new T.Group;G.name='Space';earth.add(G);const at=placer(T,RE,vec),F={},M=new T.Matrix4,P=new T.Vector3,api={G,on:true,roc:true,sats:[],launches:[],follow:null,state:'off',rstate:'off',src:'',changed(){},n:0};
+export function space({T,RE,vec,scene,earth,S,cam,coarse,calm,keep,now=()=>Date.now()}){const G=new T.Group;G.name='Space';earth.add(G);const at=placer(T,RE,vec),F={},M=new T.Matrix4,P=new T.Vector3,REAL={iss:109,css:55,hst:13.2,gps:19,sat:10,rb:10},WID={},DT=dots(T,G,700,0xffd76a),api={G,real:false,on:true,roc:true,sats:[],launches:[],follow:null,state:'off',rstate:'off',src:'',changed(){},n:0};
+ const wid=k=>WID[k]??=(()=>{const g=SAT[k](T);g.computeBoundingBox();const b=g.boundingBox,w=Math.max(b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z);g.dispose();return w})();
  const herdOf=k=>F[k]??=herd(T,SAT[k](T),k=='iss'||k=='css'||k=='hst'?2:400,G);
  // ---- satellites
  const csv=t=>{const L=t.trim().split(/\r?\n/),h=L[0].split(',');if(h[0]!='OBJECT_NAME')throw Error('no orbit data');return L.slice(1).map(l=>{const v=l.split(','),o={};h.forEach((k,i)=>o[k]=i<3||k=='CLASSIFICATION_TYPE'?v[i]:+v[i]);return o})};
@@ -37,12 +39,12 @@ export function space({T,RE,vec,scene,earth,S,cam,coarse,calm,keep,now=()=>Date.
  api.liveNow=l=>/Second|Minute/.test(l.p)&&/Go|Flight|Success|Deployed/i.test(l.s)&&now()>l.t-3e3&&now()<l.t+END(kindOf(l.r))*1e3;
  api.soon=()=>api.launches.find(l=>/Second|Minute/.test(l.p)&&/Go|Flight|Success/i.test(l.s)&&now()>l.t-6e5&&now()<l.t+END(kindOf(l.r))*1e3);
  let last=0;
- api.tick=(t,town,off)=>{G.visible=!off&&(api.on||api.roc);api.src='';api.n=0;if(!G.visible)return false;const ms=now(),globe=S.d>4e6||api.follow;let act=false;for(const k in F)F[k].start();for(const k in R)R[k].start();TW.start();
-  if(api.on&&globe&&!api.follow?.sim){if(!busy&&ms>due)load();const all=ms-last>900;if(all)last=ms;const d=new Date(ms);for(const s of api.sats){if(all||s==api.follow||s.la===undefined)step(s,d);if(s.la==null)continue;const[, ,u]=vec(s.la,s.lo);P.copy(u).multiplyScalar(RE+s.h);P.z-=RE;const c=earth.localToWorld(P).distanceTo(cam.position),big=s.k=='iss'||s.k=='css'||s.k=='hst',sc=s==api.follow?max(4e4,c*.05):min(big?1.1e6:5.5e5,c*(big?.05:.021));herdOf(s.k).put(at(s.la,s.lo,s.h,s.tr||0,sc));api.n++}
+ api.tick=(t,town,off)=>{G.visible=!off&&(api.on||api.roc);api.src='';api.n=0;if(!G.visible)return false;const ms=now(),globe=S.d>4e6||api.follow;let act=false;for(const k in F)F[k].start();for(const k in R)R[k].start();TW.start();DT.start();
+  if(api.on&&globe&&!api.follow?.sim){if(!busy&&ms>due)load();const all=ms-last>900;if(all)last=ms;const d=new Date(ms);for(const s of api.sats){if(all||s==api.follow||s.la===undefined)step(s,d);if(s.la==null)continue;const[, ,u]=vec(s.la,s.lo);P.copy(u).multiplyScalar(RE+s.h);P.z-=RE;const c=earth.localToWorld(P).distanceTo(cam.position),big=s.k=='iss'||s.k=='css'||s.k=='hst',sc=api.real?REAL[s.k]/wid(s.k):s==api.follow?max(4e4,c*.05):min(big?1.1e6:5.5e5,c*(big?.05:.021));if(api.real&&c>3e4)DT.put(P);herdOf(s.k).put(at(s.la,s.lo,s.h,s.tr||0,sc));api.n++}
    if(api.n)api.src='Satellites: CelesTrak';if(api.follow&&!calm)act=true}
   if(api.roc){if(!rb&&ms>rd)rockets();const seen=[];api.pads=0;if(town)for(const l of api.launches){if(seen.some(q=>hypot(q.la-l.la,q.lo-l.lo)<(globe?3:.004)))continue;seen.push(l);const gr=town?.(l.la,l.lo);let sc,h;const k=kindOf(l.r),H=tallOf(k);if(gr){sc=H;h=gr.z;api.pads=1}else continue;const h2=R[k]??=herd(T,whole(T,k),20,G);
     TW.put(at(l.la,l.lo,h,90,sc,0,sc*.94));if(fl.l?.n!=l.n)h2.put(at(l.la,l.lo,h,90,sc))}
    if(town&&seen.length&&api.pads)api.src+=(api.src?' | ':'')+'Launches: The Space Devs'}
-  for(const k in F)F[k].end();for(const k in R)R[k].end();TW.end();return act&&!calm};
+  for(const k in F)F[k].end();for(const k in R)R[k].end();TW.end();DT.end();return act&&!calm};
  return api}
 export const about=k=>NAME[k];

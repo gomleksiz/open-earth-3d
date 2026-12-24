@@ -1,0 +1,2 @@
+// Small dots of a fixed size on screen: they mark where something is that is too small to see at its real size.
+export const dots=(T,G,n,color,size=3.2)=>{const p=new Float32Array(n*3),g=new T.BufferGeometry;g.setAttribute('position',new T.BufferAttribute(p,3));const o=new T.Points(g,new T.PointsMaterial({color,size:size*Math.min(devicePixelRatio,2),sizeAttenuation:false}));o.frustumCulled=false;G.add(o);let i=0;return{start(){i=0},put(v){if(i<n)p.set([v.x,v.y,v.z],i++*3)},end(){g.setDrawRange(0,i);o.visible=i>0;g.attributes.position.needsUpdate=true}}};

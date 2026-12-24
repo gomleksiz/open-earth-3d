@@ -1,3 +1,31 @@
-<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Open Earth 3D</title>
-<meta http-equiv="refresh" content="0; url=viewer/"><link rel="canonical" href="viewer/">
-<p><a href="viewer/">Open Earth 3D</a></p></html>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Open Earth 3D</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A free 3D globe with real buildings, trees and mountains. Explore it, or use its places in your own project.">
+<meta property="og:title" content="Open Earth 3D"><meta property="og:image" content="https://gomleksiz.github.io/open-earth-3d/home/paris-sunset.jpg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;background:#05070b;color:#f4f3ef;color-scheme:dark;font:16px/1.45 "Hanken Grotesk",system-ui,sans-serif;display:flex;flex-direction:column;justify-content:flex-end}
+#show,#show img,#shade{position:fixed;inset:0;width:100%;height:100%}#show{overflow:hidden}#show img{object-fit:cover;opacity:0;transition:opacity 1.6s;transform:scale(1.02)}#show img.on{opacity:1}
+#shade{background:linear-gradient(#05070b66,#05070b00 30%,#05070b33 50%,#05070be6 92%)}
+@media(prefers-reduced-motion:no-preference){#show img.on{animation:drift 9s linear both}@keyframes drift{to{transform:scale(1.08)}}}
+main{position:relative;padding:24px clamp(20px,5vw,72px) 0;max-width:900px}h1{font-size:clamp(40px,8vw,84px);line-height:1;letter-spacing:-.02em;font-weight:600;margin:0 0 14px;text-wrap:balance}
+main p{font-size:clamp(17px,2vw,21px);margin:0 0 24px;max-width:34em;text-wrap:pretty}
+nav{display:flex;flex-wrap:wrap;gap:12px}nav a{display:block;min-width:220px;padding:14px 20px;border-radius:9px;text-decoration:none;color:#14171c;background:#ffd23f;font-weight:600;font-size:18px;line-height:1.25}nav small{display:block;font-weight:400;font-size:14px;margin-top:2px}nav a+a{background:#05070bcc;color:#f4f3ef;box-shadow:inset 0 0 0 1px #8b9097}nav a:hover{filter:brightness(1.1)}
+a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+footer{position:relative;display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;padding:22px clamp(20px,5vw,72px) 20px;font-size:14px}#cap{flex:1 1 260px}#cap span{display:block;color:#c4c6c4;font-size:12px}
+#dots{display:flex}#dots button,#stop{width:32px;height:44px;border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0}#dots i{display:block;width:10px;height:10px;margin:auto;border-radius:50%;box-shadow:inset 0 0 0 2px #f4f3ef}#dots [aria-current=true] i{background:#ffd23f;box-shadow:none}#stop{width:auto;padding:0 6px;text-decoration:underline;text-underline-offset:3px}
+</style></head><body>
+<div id="show" aria-hidden="true"></div><div id="shade"></div>
+<main><h1>Open Earth 3D</h1><p>Fly around a real globe with 3D mountains, towns, weather, planes and satellites. It is free, and you can use its places in your own project.</p>
+<nav aria-label="Start"><a href="viewer/">Start exploring<small>Open the globe</small></a><a href="browse.html">Start browsing<small>Pick places for your own project</small></a></nav></main>
+<footer><div id="cap" role="status"></div><div id="dots"></div><button id="stop">Pause</button></footer>
+<script>
+const OSM='Outlines: © OpenStreetMap contributors, Microsoft, Google, via Overture Maps (ODbL)',IGN=OSM+' | Heights, trees, buildings: IGN LiDAR HD and BD TOPO | Photo: IGN (Licence Ouverte)';
+const L=[['paris-sunset','Sunset in Paris',IGN],['alps','The snowy Alps in Switzerland','Contains modified Copernicus Sentinel data 2021, ESA WorldCover (CC BY 4.0) | Heights: Terrarium tiles, Copernicus DEM'],['station','The Space Station at its real size','NASA Blue Marble | Satellites: CelesTrak'],['paris-snow','Pretend snow in Paris',IGN],['iceland-snow','Húsavík, Iceland, in the snow',OSM+' | Trees: Meta and WRI (CC BY 4.0) | Ground: Copernicus Sentinel-2 and DEM'],['paris-night','Paris at night',IGN]];
+const $=i=>document.getElementById(i),pics=[];let at=-1,timer=0,run=!matchMedia('(prefers-reduced-motion:reduce)').matches;
+const pic=i=>pics[i]??=(()=>{const m=new Image;m.alt='';m.src='home/'+L[i][0]+'.jpg';$('show').append(m);return m})();
+function go(i){clearTimeout(timer);i=(i+L.length)%L.length;const m=pic(i),show=()=>{if(want!==i)return;pics.forEach(p=>p.classList.toggle('on',p===m));at=i;$('cap').textContent=L[i][1];const s=document.createElement('span');s.textContent=L[i][2];$('cap').append(s);[...$('dots').children].forEach((b,j)=>b.setAttribute('aria-current',j==i));pic((i+1)%L.length);if(run)timer=setTimeout(()=>go(i+1),7000)};want=i;m.complete&&m.naturalWidth?show():(m.onload=show,m.onerror=()=>{if(want===i)timer=setTimeout(()=>go(i+1),1500)})}
+let want=0;L.forEach(([,n],i)=>{const b=document.createElement('button');b.setAttribute('aria-label','Picture '+(i+1)+': '+n);b.append(document.createElement('i'));b.onclick=()=>go(i);$('dots').append(b)});
+const lab=()=>{$('stop').textContent=run?'Pause':'Play';$('cap').setAttribute('aria-live',run?'off':'polite')};$('stop').onclick=()=>{run=!run;lab();run?go(at+1):clearTimeout(timer)};lab();go(0);
+</script></body></html>

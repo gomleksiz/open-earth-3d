@@ -75,6 +75,7 @@ Changes in a fork stay in the fork. They reach this project only if the owner ac
 
 ## Files
 
+- `index.html` the home screen with its slideshow (pictures in `home/`), `browse.html` the list of places to use in a project
 - `viewer/` serve this folder with any web server (`python3 -m http.server`) and open it
 - `models/` GLB files in metres, y up; open in Blender, Unity, Unreal or Godot. Buildings for the first nine tiles, vehicles, signs, houses and trains; trees for Civic Center only (run `glb.py <outdir> trees` for the rest)
 - `models/vehicles/` cars, emergency vehicles, trucks, a motorcycle, a motor boat, five ships (`vessels.glb`: cruise ship, research catamaran, survey boat, fishing boat, submarine; built by `pipeline/ships.py`) and a person; `pipeline/people.mjs` builds the newer ones

@@ -37,6 +37,7 @@ The city models come only from public-domain sources: USGS 3DEP lidar and USDA N
 | `faces.onnx` | Ultra-Light-Fast-Generic-Face-Detector-1MB, Copyright (c) 2019 linzai | MIT |
 | `plates.onnx` | open-image-models, YOLOv9-t licence plate model, Copyright (c) 2024 ankandrew | MIT |
 | Photos shared by visitors | Their senders | CC0; not stored in this repository |
+| `peerjs.min.js` | PeerJS 1.5.4, Copyright (c) 2015 Michelle Bu and Eric Zhang | MIT; keep its notice |
 | `three.module.min.js`, `GLTFLoader.js`, `BufferGeometryUtils.js` | three.js | MIT; keep its notice |
 
 `city/*.jpg` and `lm/*-1.jpg` were upscaled 4x with Real-ESRGAN (model BSD-3).

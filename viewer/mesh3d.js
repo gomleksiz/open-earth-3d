@@ -1,5 +1,5 @@
 // Whole cities made from aerial photos (photogrammetry), streamed as 3D Tiles or I3S scene layers from the city's own open server while you look at them.
-// mesh3d.json lists them. In such a city the drawn town is swapped for the photo mesh; street view keeps the drawn town, since these meshes look melted up close.
+// mesh3d.json lists them. In such a city the drawn town is swapped for the photo mesh, also in street view, where you walk on the photo ground.
 export function photoCity({T,GLTF,coarse,wake,merge}){const D=Math.PI/180,A=6378137,E2=6.69437999014e-3,M=new T.Group,Q=new T.Quaternion,V=new T.Vector3,F=new T.Frustum,X=new T.Matrix4,SP=new T.Sphere,ld=new GLTF;M.name='Photo city';M.visible=false;
  // some cities pack their pieces with Draco: the unpacker is only fetched there
  let dr;const draco=()=>dr??=(async()=>{const[t,b]=await Promise.all([fetch('draco.js').then(r=>r.text()),fetch('draco.wasm').then(r=>r.arrayBuffer())]);return{d:await Function(t+';return DracoDecoderModule')()({wasmBinary:b})}})().catch(e=>{dr=null;throw e});
@@ -86,7 +86,7 @@ diffuseColor.rgb=grade(diffuseColor.rgb);`)};return m};
  api.frame=(s,G,cam,h,street,gl)=>{const c=api.on&&s?.live&&s.town&&G?at(s.y,s.x):null;if(!c){if(city)clear();if(s?.town)s.town.G.visible=true;return}
   if(c!==city){clear();city=c;tone.value=c.copper?1:0;wb.value.set(...(c.wb||[1,1,1]));models(c);const me=c;if(c.i3s)root={c:ecef(s.y,s.x,0),r:1e6,e:1e9,k:c.i3s.map(u=>{const L={url:u,pages:[],z:c.geoid+(c.lift||0),g:c.grid||4326,bare:c.bare,es:c.es};return c.old?old(L,'root',[s.x,s.y,0,1e6],0):piece(L,0,0,{c:ecef(s.y,s.x,0),r:1e6})}),st:0,use:0,lv:0};else fetch(c.url+'tileset.json').then(r=>r.json()).then(j=>{if(me===city){root=node(j.root,'',0);wake()}}).catch(()=>{api.bad++})}
   const k=s.id+s.y+','+s.x;if(M.parent!==G)G.add(M);if(k!==key){key=k;O=ecef(s.y,s.x,c.geoid+s.town.z0);R=frame(s.y,s.x);X.set(...R[0],0,...R[1],0,...R[2],0,0,0,0,1);Q.setFromRotationMatrix(X);X.makeRotationX(Math.PI/2);Q.multiply(new T.Quaternion().setFromRotationMatrix(X));seat()}
-  const show=!street&&api.ready;M.visible=!!show;s.town.G.visible=!show;api.now=show?c:null;if(!show)back();if(!root||street)return;
+  const show=api.ready;M.visible=!!show;s.town.G.visible=!show;api.now=show?c:null;if(!show)back();if(!root)return;
   tick++;M.updateWorldMatrix(true,false);cx=M.worldToLocal(V.copy(cam.position));K=h/2/Math.tan(cam.fov*D/2);cam.updateMatrixWorld();F.setFromProjectionMatrix(X.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));want=[];const L=[],ok=pick(root,L);
   for(const n of drawn)n.o&&(n.o.g.visible=false);for(const n of L)n.o.g.visible=true;drawn=L;api.shown=L.length;
   if(!api.ready&&ok&&L.length>3&&Math.min(...L.map(n=>n.e))<=2){api.ready=1;wake()}

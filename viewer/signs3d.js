@@ -1,0 +1,15 @@
+// Traffic lights, stop signs and give-way signs in the towns that are built while you look. Their places are the real ones from OpenStreetMap (live.js); which way they face is worked out from the streets.
+// They stand on the photo ground in photo cities. The lights change with the clock, crossing streets take turns.
+export function roadSigns({T,phase,lamp,coarse}){const G=new T.Group,api={n:[0,0,0],on:true},D=new T.Object3D,MAX=coarse?120:400;G.name='Road signs';let P=null,w=null,gz=null,list=[],at=0,sec=-1;
+ const card=f=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');f(g);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t},poly=(g,n,r,a,x=64,y=64)=>{g.beginPath();for(let i=0;i<n;i++)g.lineTo(x+r*Math.cos(a+i*2*Math.PI/n),y+r*Math.sin(a+i*2*Math.PI/n));g.closePath();g.fill()};
+ const make=()=>{const grey=new T.MeshLambertMaterial({color:0x6f757a}),black=new T.MeshLambertMaterial({color:0x15171a}),pole=(r,h)=>new T.CylinderGeometry(r,r,h,8).rotateX(Math.PI/2).translate(0,0,h/2),inst=(g,m,n)=>{const o=new T.InstancedMesh(g,m,n);o.count=0;o.frustumCulled=false;G.add(o);return o};
+  const face=(f,z,s)=>[inst(new T.PlaneGeometry(s,s).rotateX(Math.PI/2).translate(0,-.06,z),new T.MeshLambertMaterial({map:card(f),alphaTest:.5,side:T.DoubleSide,emissive:0x222222}),MAX)];
+  P=[[inst(pole(.06,3.9),grey,MAX),inst(new T.BoxGeometry(.36,.22,1.06).translate(0,0,3.4),black,MAX),...[3.74,3.4,3.06].map(z=>{const o=inst(new T.CircleGeometry(.12,14).rotateX(Math.PI/2).translate(0,-.125,z),new T.MeshBasicMaterial({toneMapped:false,side:T.DoubleSide}),MAX);o.setColorAt(0,new T.Color(0));return o})],
+   [inst(pole(.035,2.7),grey,MAX),...face(g=>{g.fillStyle='#fff';poly(g,8,63,Math.PI/8);g.fillStyle='#c4161c';poly(g,8,56,Math.PI/8);g.fillStyle='#fff';g.font='bold 38px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('STOP',64,66)},2.45,.8)],
+   [inst(pole(.035,2.7),grey,MAX),...face(g=>{g.fillStyle='#c4161c';poly(g,3,70,Math.PI/2,64,50);g.fillStyle='#fff';poly(g,3,42,Math.PI/2,64,50)},2.4,.9)]]};
+ api.frame=(town,S,st)=>{const x=st?st.x:S.x,y=st?st.y:S.y,home=town?.G.parent,on=api.on&&home&&town.signs?.length&&(st||S.d<900);G.visible=!!on;if(!on)return false;if(!P)make();const now=performance.now();
+  if(w!==town||G.parent!==home||gz!==town.gz||now-at>1500){if(G.parent!==home)home.add(G);w=town;gz=town.gz;at=now;sec=-1;const n=[0,0,0],side=w.left?-1:1;list=[];
+   for(const[X,Y,k,a,b,g]of w.signs){if(Math.hypot(X-x,Y-y)>(coarse?300:650)||n[k]>=MAX)continue;const s=Math.sin(a),c=Math.cos(a),q=(b/2+.7)*side,px=X+c*q,py=Y-s*q;D.position.set(px,py,gz(px,py));D.rotation.set(0,0,-a);D.updateMatrix();for(const o of P[k])o.setMatrixAt(n[k],D.matrix);if(!k)list.push(g);n[k]++}
+   P.forEach((L,k)=>L.forEach(o=>{o.count=n[k];o.instanceMatrix.needsUpdate=true}));api.n=n}
+  const t=Math.floor(Date.now()/1000);if(t!=sec){sec=t;for(let l=0;l<3;l++){const o=P[0][2+l];list.forEach((g,i)=>o.setColorAt(i,lamp[l][phase(g,t)==l?0:1]));o.instanceColor.needsUpdate=true}}return true};
+ api.G=G;return api}

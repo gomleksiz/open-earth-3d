@@ -1,0 +1,18 @@
+// Real grass and flowers in 3D around you when you are close to the ground. They grow only where the ground picture is green, so never on roads or squares.
+// The models are in plants/. Each blade has 558 triangles, far too many for a lawn, so a lawn blade keeps four rings of the model: same shape and picture, 14 triangles.
+export function plants({T,GLTF,merge,coarse,wake}){const R=coarse?9:15,STEP=coarse?.62:.5,MAXF=coarse?14:44,api={n:0,flowers:0,on:true},D=new T.Object3D,G=new T.Group;let P=null,tuft,flower,at=null,town=null;G.name='Grass and flowers';G.visible=false;
+ const one=async f=>{const g=await new GLTF().parseAsync(await(await fetch('plants/'+f+'.glb')).arrayBuffer(),'');let m;g.scene.updateMatrixWorld(true);g.scene.traverse(o=>o.isMesh&&(m=o));m.geometry.applyMatrix4(m.matrixWorld).rotateX(Math.PI/2);return m};
+ const thin=g=>{const q=[],rows=[0,8,15,19],cols=[0,3,6],a=(i,j)=>i*14+j;for(let i=0;i<rows.length-1;i++)for(let j=0;j<2;j++){const A=a(rows[i],cols[j]),B=a(rows[i],cols[j+1]),C=a(rows[i+1],cols[j+1]),E=a(rows[i+1],cols[j]);q.push(A,B,C,A,C,E)}q.push(a(19,0),a(19,3),280,a(19,3),a(19,6),280);const n=g.clone();n.setIndex(q);const o=n.toNonIndexed(),N=o.attributes.normal;for(let i=0;i<N.count;i++){const v=new T.Vector3().fromBufferAttribute(N,i).multiplyScalar(.35).add(new T.Vector3(0,0,1)).normalize();N.setXYZ(i,v.x,v.y,v.z)}return o};
+ const start=()=>P??=(async()=>{const[b,s,f,mg]=await Promise.all([one('grass-blade'),one('grass-straight'),one('flower'),merge()]),B=thin(b.geometry),S=thin(s.geometry),L=[];
+  for(let i=0;i<13;i++){const a=i*2.4,r=.02+.27*Math.sqrt(i/13),h=.12+.11*((i*37%11)/11);L.push((i%3?B:S).clone().applyMatrix4(new T.Matrix4().compose(new T.Vector3(Math.cos(a)*r,Math.sin(a)*r,-.01),new T.Quaternion().setFromEuler(new T.Euler(0,0,a*1.7)),new T.Vector3(h*1.75,h,h))))}
+  const mat=(m,e)=>{const x=new T.MeshLambertMaterial({map:m.material.map,side:T.DoubleSide,emissive:e});return x};
+  tuft=new T.InstancedMesh(mg(L),mat(b,0x0b1406),Math.ceil((2*R/STEP+2)**2));flower=new T.InstancedMesh(f.geometry,mat(f,0x101010),MAXF);for(const o of[tuft,flower]){o.frustumCulled=false;o.receiveShadow=true;o.count=0;G.add(o)}wake()})().catch(e=>console.warn('plants',e.message));
+ const rnd=(i,j,k)=>{let h=Math.imul(i,374761393)^Math.imul(j,668265263)^Math.imul(k,1442695041);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
+ // w: the drawn town, x,y: where you stand; off: snow, or a photo city is shown
+ api.frame=(w,x,y,off)=>{if(!api.on||off||!w?.turf){G.visible=false;return}start();if(!tuft)return;if(town!==w){town=w;at=null;w.G.add(G)}G.visible=true;if(at&&Math.hypot(x-at[0],y-at[1])<2.5)return;at=[x,y];
+  let n=0,f=0;const c=new T.Color,I0=Math.floor((x-R)/STEP),J0=Math.floor((y-R)/STEP),K=Math.ceil(2*R/STEP);
+  for(let a=0;a<=K;a++)for(let b=0;b<=K;b++){const i=I0+a,j=J0+b,X=(i+rnd(i,j,1))*STEP,Y=(j+rnd(i,j,2))*STEP,d=Math.hypot(X-x,Y-y);if(d>R||!w.turf(X,Y)||w.open?.(X,Y))continue;const e=Math.min(1,(R-d)/3),s=(.75+.6*rnd(i,j,3))*(.3+.7*e);D.position.set(X,Y,w.gz(X,Y)+.02);D.rotation.set(0,0,rnd(i,j,4)*6.283);D.scale.set(1.15,1.15,s);D.updateMatrix();
+   if(n<tuft.instanceMatrix.count){tuft.setMatrixAt(n,D.matrix);const v=.72+.4*rnd(i,j,5);tuft.setColorAt(n++,c.setRGB(v*(.95+.15*rnd(i,j,6)),v,v*.8))}
+   const bed=rnd(Math.floor(X/5),Math.floor(Y/5),7);if(f<MAXF&&bed>.55&&rnd(i,j,8)<.05){const h=(.32+.16*rnd(i,j,9))*(.4+.6*e);D.scale.set(h,h,h);D.updateMatrix();flower.setMatrixAt(f++,D.matrix)}}
+  tuft.count=n;flower.count=f;api.n=n;api.flowers=f;for(const o of[tuft,flower]){o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true}};
+ api.G=G;return api}

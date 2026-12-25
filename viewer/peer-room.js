@@ -17,7 +17,8 @@
   const STATE_MAX = 4096, EVENT_MAX = 4096;     // the same limits claude.ai has
   const SEND_MS = 33;                           // presence goes out at most ~30 times a second
   const MAX_PLAYERS = 7, EVENTS_PER_SEC = 8;
-  const JOIN_TIMEOUT = 20000;
+  const JOIN_TIMEOUT = 30000, OPEN_MS = 12000;
+  const LINK_LOST = ['network', 'server-error', 'socket-error', 'socket-closed'];   // only the PeerJS server is out of reach: players who are connected stay connected
   const ROOM_RE = /^[a-z0-9][a-z0-9_.-]{0,47}$/, TOPIC_RE = /^[a-z][a-z0-9_.-]{0,47}$/;
   const PEER_OPTS = { debug: 0, config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }] } };
 
@@ -32,7 +33,7 @@
   // until then a newcomer is told nothing about the players.
   function openRoom(name, opts) {
     const joinTimeout = opts.timeout;
-    let admitted = !opts.join, waiting = false, failed = '', missing = 0;
+    let admitted = !opts.join, waiting = false, failed = '', missing = 0, blocked = false, openT = 0, reviveT = 0, hubBeat = 0;
     const known = new Set(), asking = new Map();
     const hubId = PREFIX + name.replace(/[^a-z0-9-]/g, '-') + '-hub';
     const me = PREFIX + rnd();                  // this page's player id, the same for its whole life
@@ -98,6 +99,7 @@
     function hubFromClient(id, msg) {
       const c = clients.get(id);
       if (!c || !isObj(msg)) return;
+      if (msg.type === 'h') c.beat = 1; if (c.beat) c.beat = Date.now();
       if (msg.type === 'p' && isObj(msg.p) && fits(msg.p, STATE_MAX)) {
         c.p = msg.p; setPlayer(id, msg.p);
         toAll({ type: 'p', peer: id, p: msg.p }, id);
@@ -128,7 +130,7 @@
         admit(conn);
       });
       function admit(conn) {
-        clients.set(conn.peer, { conn, p: {}, evT: 0, evN: 0 });
+        clients.set(conn.peer, { conn, p: {}, evT: 0, evN: 0, beat: 0, gone: () => { gone(); try { conn.close(); } catch (e) {} } });
         const roster = [{ peer: me, p: mine }];
         clients.forEach((c, id) => roster.push({ peer: id, p: c.p }));
         conn.send({ type: 'roster', peers: roster });
@@ -148,6 +150,7 @@
     // ---- client: talks only to the hub ----
     function clientFromHub(msg) {
       if (!isObj(msg)) return;
+      if (msg.type === 'h') hubBeat = 1; if (hubBeat) hubBeat = Date.now();
       if (msg.type === 'roster' && Array.isArray(msg.peers)) { admitted = true; resetWorld(msg.peers.filter((r) => isObj(r) && typeof r.peer === 'string')); setReady(true); dirty = true; }
       else if (msg.type === 'p' && typeof msg.peer === 'string' && msg.peer !== me) setPlayer(msg.peer, isObj(msg.p) ? msg.p : {});
       else if (msg.type === 'left' && typeof msg.peer === 'string') dropPlayer(msg.peer);
@@ -159,17 +162,20 @@
     // ---- getting in: become the hub, or connect to it ----
     function stop() {
       setReady(false);
-      clearTimeout(retryT);
-      if (hubConn) { try { hubConn.close(); } catch (e) {} hubConn = null; }
+      clearTimeout(retryT); clearTimeout(openT); clearTimeout(reviveT); reviveT = 0;
+      const h = hubConn; hubConn = null;            // first forget it, so that closing it is not taken for the hub leaving
+      if (h) { try { h.close(); } catch (e) {} }
       clients.forEach((c) => { try { c.conn.close(); } catch (e) {} });
       clients.clear();
-      if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
       isHub = false;
+      const q = peer; peer = null;
+      if (q) { try { q.destroy(); } catch (e) {} }
     }
     function retry(ms) {
       stop();
       if (!alive) return;
       [...world.keys()].forEach((id) => { if (id !== me) dropPlayer(id); });
+      clearTimeout(retryT);
       retryT = setTimeout(start, ms != null ? ms : 300 + Math.random() * 1500);
     }
     function start() {
@@ -185,11 +191,26 @@
       });
       p.on('error', (e) => {
         if (peer !== p) return;
-        if (e.type === 'unavailable-id') { try { p.destroy(); } catch (x) {} peer = null; joinHub(); }
-        else retry(2000);
+        if (e.type === 'unavailable-id' && isHub) { if (clients.size) revive(8000); else retry(300); }   // somebody else took over while this page slept
+        else if (e.type === 'unavailable-id') { try { p.destroy(); } catch (x) {} peer = null; joinHub(); }
+        else if (!isHub) retry(2000);
+        else if (p.destroyed) retry(500);
+        else if (LINK_LOST.includes(e.type)) revive(500);
       });
-      p.on('disconnected', () => { if (peer === p && isHub) { try { p.reconnect(); } catch (e) { retry(); } } });
+      p.on('disconnected', () => { if (peer === p && isHub && !reviveT) revive(500); });
     }
+    // The hub lost the PeerJS server (a phone that slept, a new wifi): newcomers can't find it until it is back, but the players who are in stay in.
+    function revive(ms) {
+      clearTimeout(reviveT);
+      reviveT = setTimeout(() => {
+        reviveT = 0;
+        if (!alive || !isHub || !peer || !peer.disconnected) return;
+        if (peer.destroyed) { retry(0); return; }
+        try { peer.reconnect(); } catch (e) {}
+        revive(4000);
+      }, ms);
+    }
+    function wakeUp() { if (alive && document.visibilityState === 'visible') { if (!peer) retry(0); else if (isHub && peer.disconnected) revive(0); } }
     function joinHub() {
       if (!alive) return;
       const p = new Peer(me, PEER_OPTS);
@@ -197,17 +218,36 @@
       p.on('open', () => {
         if (peer !== p) return;
         const c = p.connect(hubId, { reliable: true });
-        hubConn = c;
+        hubConn = c; hubBeat = 0;
+        clearTimeout(openT); openT = setTimeout(() => { if (hubConn === c && !c.open) { blocked = true; retry(500); } }, OPEN_MS);
+        c.on('open', () => { blocked = false; clearTimeout(openT); });
         c.on('data', clientFromHub);
         c.on('close', () => { if (hubConn !== c) return; if (!admitted && waiting) { failed = 'not_found'; alive = false; stop(); } else retry(); });   // the hub left: someone takes over
-        c.on('error', () => { if (hubConn === c) retry(); });
+        c.on('error', () => { if (hubConn !== c) return; if (!c.open) blocked = true; retry(); });
       });
       p.on('error', (e) => {
         if (peer !== p) return;
-        if (!admitted && e.type === 'peer-unavailable' && ++missing > 0) { failed = 'not_found'; alive = false; stop(); return; }
+        if (hubConn && hubConn.open && !p.destroyed) return;   // still talking to the hub, that is all that matters
+        if (!admitted && e.type === 'peer-unavailable') { missing++; if (opts.missing) opts.missing(); retry(1500); return; }   // the other phone may be asleep: keep looking for a while
         retry(e.type === 'peer-unavailable' ? 200 + Math.random() * 800 : 2000);   // hub gone or not yet free
       });
     }
+
+    // ---- still here? A device that vanishes (dead battery, closed browser) says nothing, so everyone sends a small sign of life ----
+    let beatAt = Date.now();
+    function lost(conn, heard) { const pc = conn.peerConnection; return (pc && pc.connectionState === 'failed') || (heard && Date.now() - heard > 14000); }   // heard is 0 for an older page that sends no signs
+    const beatT = setInterval(() => {
+      if (!alive) { clearInterval(beatT); return; }
+      const slept = Date.now() - beatAt > 9000; beatAt = Date.now();
+      if (slept) { hubBeat = hubBeat && beatAt; clients.forEach((c) => { c.beat = c.beat && beatAt; }); }   // it was this page that slept: give the others a moment
+      if (isHub) {
+        toAll({ type: 'h' });
+        [...clients.values()].forEach((c) => { if (lost(c.conn, c.beat)) c.gone(); });
+      } else if (hubConn && hubConn.open) {
+        try { hubConn.send({ type: 'h' }); } catch (e) {}
+        if (admitted && lost(hubConn, hubBeat)) retry();
+      }
+    }, 3000);
 
     // ---- this page's presence goes out a few times a second ----
     function sendLoop() {
@@ -273,6 +313,7 @@
     };
 
     addEventListener('pagehide', () => { if (alive) stop(); });
+    addEventListener('pageshow', wakeUp); addEventListener('online', wakeUp); document.addEventListener('visibilitychange', wakeUp);
     setPlayer(me, mine);
     start();
     sendLoop();
@@ -281,7 +322,7 @@
       (function wait() {
         if (!alive) { clearTimeout(sendT); rooms.delete(name); return reject(err(failed || 'left')); }
         if (ready) return resolve(room);
-        if (Date.now() - t0 > (waiting ? 180000 : joinTimeout || JOIN_TIMEOUT)) { room.leave(); return reject(err('upstream_error', "couldn't reach the other players")); }
+        if (Date.now() - t0 > (waiting ? 180000 : joinTimeout || JOIN_TIMEOUT)) { room.leave(); return reject(err(blocked ? 'blocked' : missing ? 'not_found' : 'upstream_error', "couldn't reach the other players")); }
         setTimeout(wait, 100);
       })();
     });

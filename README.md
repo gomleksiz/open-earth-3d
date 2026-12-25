@@ -18,6 +18,8 @@ Some places are built by hand instead of from plain blocks (`viewer/own.js`, `vi
 
 Helsinki, Melbourne, Prague, Auckland, the Sunshine Coast, Nancy, Geneva and Potsdam are shown as whole cities made from aerial photos (`viewer/mesh3d.js`, a small loader for 3D Tiles and I3S scene layers; the list is `viewer/mesh3d.json`). They stream from the cities' own servers. Their colours are graded, moving cars, people, boats and lamps stand on the photo ground, and Helsinki Cathedral is a real 3D model inside the mesh (`viewer/cathedral.js`). In street view you walk on the photo ground.
 
+The Great Pacific Garbage Patch (`viewer/gpgp.js`) is a haze on the globe about 1.6 million square kilometers big, with nets, floats, bottles and small plastic bits floating close to the sea. They are drawn closer together than in real life. Size and make-up: Lebreton and others 2018, *Scientific Reports*, https://doi.org/10.1038/s41598-018-22939-w.
+
 The camera rises over buildings instead of going through them (`viewer/solid.js`), except where someone added a room. Close to the ground, grass and flowers grow on green ground (`viewer/plants.js`, models in `viewer/plants/`). Traffic lights, stop signs and give-way signs stand at their real places from OpenStreetMap (`viewer/signs3d.js`).
 
 *Layers > Real photo buildings* lists buildings made from hundreds of drone photos each (photogrammetry), standing in their real streets, and the Brandenburg Gate on Pariser Platz. The list is `viewer/photo3d.json`; `pipeline/photos/` paints a scanned shape from its photos (`one.sh`), `pipeline/brandenburg.py` builds the gate.

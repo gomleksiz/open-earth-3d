@@ -40,6 +40,12 @@ The city models come only from public-domain sources: USGS 3DEP lidar and USDA N
 | `plates.onnx` | open-image-models, YOLOv9-t licence plate model, Copyright (c) 2024 ankandrew | MIT |
 | Photos shared by visitors | Their senders | CC0; not stored in this repository |
 | `fourviere.js` (basilica of Fourvière, Lyon) | Own work, drawn by code; outline and heights measured from IGN LiDAR HD | CC0 1.0; measurements: Licence Ouverte 2.0, credit "IGN" |
+| `crupet.js` (Crupet Castle, Belgium) | Own work, drawn by code after a CC0 photo by DimiTalen (Wikimedia Commons); outline from OpenStreetMap | CC0 1.0; outline: ODbL 1.0 |
+| `aegina.js` (church of Panagitsa, Aegina) | Own work, drawn by code after CC0 photos by Jebulon (Wikimedia Commons); outline from OpenStreetMap | CC0 1.0; outline: ODbL 1.0 |
+| `hanok.js`, `hanok.json` (Yangdong and Hahoe, South Korea) | Own work, drawn by code after CC0 photos by Bernard Gagnon (Wikimedia Commons); house outlines and walls from OpenStreetMap, cut into wings by `pipeline/hanok.py`. Which roofs are straw is a guess | CC0 1.0; `hanok.json`: ODbL 1.0 |
+| `inside.js`, `kit3d.js` (rooms to walk in) | Own work, drawn by code. The rooms are imagined, not the real ones | CC0 1.0 |
+| `tx/stone.jpg`, `tx/thatch.jpg`, `tx/walls.jpg` | Cut from CC0 photos: Crupet Castle by DimiTalen, Hahoe Folk Village by Bernard Gagnon (Wikimedia Commons), brick building by Matthew Henry (StockSnap) | CC0 1.0 |
+| other pictures in `tx/` | Own work, drawn by code | CC0 1.0 |
 | `peerjs.min.js` | PeerJS 1.5.4, Copyright (c) 2015 Michelle Bu and Eric Zhang | MIT; keep its notice |
 | `three.module.min.js`, `GLTFLoader.js`, `BufferGeometryUtils.js` | three.js | MIT; keep its notice |
 

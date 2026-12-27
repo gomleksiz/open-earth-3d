@@ -1,6 +1,6 @@
 # Licence
 
-**3D models (`models/`) and pipeline code (`pipeline/`):** dedicated to the public domain under
+**3D models (`models/`, on the branch `models`) and pipeline code (`pipeline/`):** dedicated to the public domain under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Copy, change, sell or use them for anything; no credit needed.
 The city models come only from public-domain sources: USGS 3DEP lidar and USDA NAIP aerial photography.
 

@@ -22,7 +22,18 @@ if BL:   # land that is higher than the land around it: lean it down to the edge
     g_=np.full((W[0],W[1]),1e9,'f4').ravel();np.minimum.at(g_,ci,h.astype('f4'));g_=g_.reshape(W[0],W[1]);hv_=(g_<1e8).astype('f4');e_=cv2.erode(np.where(hv_>0,g_,1e3).astype('f4'),np.ones((5,5)));ok_=(e_<900).astype('f4');b_=cv2.GaussianBlur(np.where(ok_>0,e_,0).astype('f4'),(0,0),2)/np.maximum(cv2.GaussianBlur(ok_,(0,0),2),1e-3)
     gx=((X[:,1]-xy0[1])/2-.5).astype('f4');gy=((X[:,0]-xy0[0])/2-.5).astype('f4');gv=cv2.remap(b_,gx.reshape(-1,1),gy.reshape(-1,1),1,borderMode=cv2.BORDER_REPLICATE).ravel() if len(gx)<32000 else np.concatenate([cv2.remap(b_,gx[i:i+30000].reshape(-1,1),gy[i:i+30000].reshape(-1,1),1,borderMode=cv2.BORDER_REPLICATE).ravel()for i in range(0,len(gx),30000)])
     w_=np.clip(1-ds[px[:,1].astype(int),px[:,0].astype(int)]/BL,0,1);w_=w_*w_*(3-2*w_);h=np.maximum(h-w_*gv,.04);print('edge was up to',(gv*(w_>.8)).max().round(1),'m high')
-al=np.clip((ds[px[:,1].astype(int),px[:,0].astype(int)]-.15)/3,0,1);al=np.maximum(al,np.clip((h-1.2)/1.,0,1))
+GR=float(os.environ.get('GR','0'));base=h
+if GR:   # hilly land: keep its real shape, and tell the map how the ground goes (lowest ground around every GR metres, over the sloping plane)
+    q_=np.linalg.lstsq(Q,zq,rcond=None)[0]
+    for _ in range(12):r_=zq-Q@q_;w_=np.where(r_>1.5,.15,1);q_=np.linalg.lstsq(Q*w_[:,None],zq*w_,rcond=None)[0]
+    p=q_;h=X[:,2]-(X[:,0]*p[0]+X[:,1]*p[1]+p[2]);g_=np.full(W[0]*W[1],1e3,'f4');np.minimum.at(g_,ci,h.astype('f4'));g_=g_.reshape(W[0],W[1]);g_=cv2.medianBlur(np.where(g_>900,50,g_).astype('f4'),3);g_[g_>45]=1e3
+    lo2=cv2.erode(g_,np.ones((2*int(GR/2)+1,)*2),borderValue=1e3);nx,ny=int(np.ceil(W[0]*2/GR))+1,int(np.ceil(W[1]*2/GR))+1;ii=np.minimum(np.arange(nx)*GR/2,W[0]-1).astype(int);jj=np.minimum(np.arange(ny)*GR/2,W[1]-1).astype(int);gg=lo2[np.ix_(ii,jj)]
+    bad=gg>900
+    while bad.any():   # past the edge: carry on with the nearest ground
+        v_=np.where(bad,0,gg);n_=cv2.blur(v_,(3,3),borderType=cv2.BORDER_CONSTANT);m_=cv2.blur((~bad).astype('f4'),(3,3),borderType=cv2.BORDER_CONSTANT);t_=bad&(m_>0);gg=np.where(t_,n_/np.maximum(m_,1e-6),gg);bad&=~t_
+    gg=gg-.2;mx,my=np.ptp(X[:,:2],axis=0)/2;at_=lambda x,y:cv2.remap(gg.astype('f4'),np.atleast_2d(y/GR).astype('f4'),np.atleast_2d(x/GR).astype('f4'),1,borderMode=cv2.BORDER_REPLICATE).ravel()
+    s_=at_(mx,my)[0];gg-=s_;h=h-s_;base=h-np.concatenate([at_(X[i:i+30000,0]-xy0[0],X[i:i+30000,1]-xy0[1])for i in range(0,len(X),30000)]);print('ground grid',gg.shape,gg.min().round(1),gg.max().round(1),'under the model by',np.percentile(base,[0,1,5,50]).round(1))
+al=np.clip((ds[px[:,1].astype(int),px[:,0].astype(int)]-.15)/3,0,1);al=np.maximum(al,np.clip((base-(3.5 if GR else 1.2))/1.,0,1))
 mid=(X[:,:2].min(0)+X[:,:2].max(0))/2;P=np.c_[X[:,0]-mid[0],h+(X[:,0]-mid[0])*p[0]+(X[:,1]-mid[1])*p[1],-(X[:,1]-mid[1])]
 pol=max(cv2.findContours((ds>2).astype('uint8'),cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0],key=cv2.contourArea);pol=cv2.approxPolyDP(pol,5,True).reshape(-1,2);pol=((pol-4)*C+xy0-mid).round(1)
 ctr=(P.min(0)+P.max(0))/2;sc=np.abs(P-ctr).max();q=np.round((P-ctr)/sc*32767).astype('<i2');GM=2.5
@@ -43,4 +54,4 @@ j=json.dumps(J,separators=(',',':')).encode();j+=b' '*(-len(j)%4);B=b''.join(bs)
 open(sys.argv[3],'wb').write(struct.pack('<III',0x46546C67,2,28+len(j)+len(B))+struct.pack('<II',len(j),0x4E4F534A)+j+struct.pack('<II',len(B),0x004E4942)+B)
 print('lat lon',lat,lon,'size m',np.ptp(P,0).round(1),'parts KB',[len(b)//1024 for b in bs])
 
-if len(sys.argv)>6:json.dump({'y':round(lat,7),'x':round(lon,7),'h':round(float(P[:,1].max()),1),'g':[round(float(p[0]),4),round(float(p[1]),4)],'p':pol.tolist()},open(sys.argv[6],'w'));print('outline',len(pol),'corners')
+if len(sys.argv)>6:json.dump({'y':round(lat,7),'x':round(lon,7),'h':round(float(P[:,1].max()),1),'g':[round(float(p[0]),4),round(float(p[1]),4)],'p':pol.tolist(),**({'gr':dict(s=GR,w=gg.shape[0],x=round(float(-mx),1),y=round(float(-my),1),z=round(float(gg.min()),1),d=__import__('base64').b64encode(np.round((gg.T-gg.min())*10).clip(0,255).astype('u1').tobytes()).decode())}if GR else{})},open(sys.argv[6],'w'));print('outline',len(pol),'corners')

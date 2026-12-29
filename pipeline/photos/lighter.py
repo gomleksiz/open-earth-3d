@@ -3,7 +3,11 @@ import sys,json,time,numpy as np,cv2,scipy.sparse as sp,fast_simplification as f
 from scipy.spatial import cKDTree;from scipy.sparse.csgraph import connected_components as cc;from scipy.ndimage import maximum_filter1d
 from rd import read,samples
 n,T,AT=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]);t0=time.time();say=lambda*a:print('%5.1fs'%(time.time()-t0),n,*a,flush=True)
-X,U,F,P,im,J=read('dr/in/%s.glb'%n);f=json.load(open('dr/o/%s.fit.json'%n))
+NS=3500000
+if n=='baja':   # made here from photos: many big pages
+    q=np.load('dr/in/baja.npz');X,U,F,P=(q[k]for k in'XUFP');NS=11000000;im=[cv2.resize(cv2.imread('bj/fu/tex_material_%02d_map_Kd.jpg'%i),(2048,2048),interpolation=3)for i in range(P.max()+1)]
+else:X,U,F,P,im,J=read('dr/in/%s.glb'%n)
+f=json.load(open('dr/o/%s.fit.json'%n))
 if n=='tilbury':k=P==3;F,P=F[k],P[k]
 if n=='kokura':   # the model stands in a box: take off its sides and its bottom
     q=X[F];lo_,hi_=X[np.unique(F)].min(0),X[np.unique(F)].max(0);e_=.02*(hi_-lo_);side=np.zeros(len(F),bool)
@@ -13,7 +17,9 @@ if 'R'in f:X=X@np.array(f['R']).T
 a=np.radians(f['a']);c,s=np.cos(a),np.sin(a);X=(X-[*f['mid'],0])*f['s'];X=np.c_[c*X[:,0]+s*X[:,1]+f['x'],-s*X[:,0]+c*X[:,1]+f['y'],X[:,2]]
 if len(sys.argv)>4:R=float(sys.argv[4]);q=X[F].mean(1);k=np.hypot(q[:,0]-f.get('cx',f['x']),q[:,1]-f.get('cy',f['y']))<R;F,P=F[k],P[k]
 u,F=np.unique(F,return_inverse=True);F=F.reshape(-1,3);X,U=X[u],U[u];X[:,2]-=np.median(X[:,2]);c0=X.mean(0)
-sp_,sc_=samples(X,U,F,P,im,3500000);say('faces',len(F),'samples')
+sp_,sc_=samples(X,U,F,P,im,NS)
+if n=='baja':k=(np.abs(sc_.astype(int)-[39,127,255]).max(1)>40);say('unpainted',(~k).mean().round(4));sp_,sc_=sp_[k],sc_[k]
+im=None;say('faces',len(F),'samples')
 _,i,v=np.unique(np.round(X*1000).astype('i8').view([('',np.int64)]*3).ravel(),return_index=True,return_inverse=True);G=v.ravel()[F];V=X[i];G=G[(G[:,0]!=G[:,1])&(G[:,1]!=G[:,2])&(G[:,2]!=G[:,0])]
 V=(V-c0).astype('f4')
 for ag in(5,7,9,10):

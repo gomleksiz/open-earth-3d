@@ -83,25 +83,37 @@ for c in C:
             t=(j-fl)/e;E=lo+(H-lo)*max(.1,.86-.66*t);lam=np.clip(3.1*E,26,170);w=np.clip((kk[j]-.02)/.05,0,1);ph+=d/lam*2*np.pi;c_=.5+.5*np.cos(ph);zz[j]=(lo+(E-lo)*c_**1.15)*(1-w)+w*(lo+(E-lo)*.42)
             if j==fl:pass
         zz[end:]=lo;z[J]=zz;z=gf(z,1.3 if d*1.3<9 else 1,mode=md)
-    # room where the track crosses itself: the layer in the map says which part is on top, else the higher one
-    if n>20:
-        for it in range(40):
-            pr=np.array(sorted(cKDTree(X).query_pairs(2.6)));
-            if not len(pr):break
-            g=np.abs(pr[:,0]-pr[:,1]);g=np.minimum(g,n-g)if cl else g;pr=pr[g>max(5,18/d)]
-            if not len(pr):break
-            dz=z[pr[:,0]]-z[pr[:,1]];dl=c['ly'][pr[:,0]]-c['ly'][pr[:,1]];sg=np.where(dl!=0,np.sign(dl),np.where(dz>=0,1,-1));need=3.6-sg*dz;k=need>0
-            if not k.any():break
-            pu=np.zeros(n)
-            for(a_,b_),nd,s_ in zip(pr[k],need[k],sg[k]):hi,lw=(a_,b_)if s_>0 else(b_,a_);pu[hi]=max(pu[hi],nd*.75);pu[lw]=min(pu[lw],-nd*.35)
-            z=np.maximum(z+gf(pu,2.2,mode=md)*4.2,1.2);mx=max(H*1.02,9)
-            if it<30:z=np.minimum(z,mx)
-        else:bad+=1
-        tot+=1
-    if not al:
-        for _ in range(60):   # no steeper than about 57 degrees
-            f=np.roll(z,-1)if cl else np.r_[z[1:],z[-1]];b=np.roll(z,1)if cl else np.r_[z[0],z[:-1]];z=np.minimum(z,np.minimum(f,b)+1.55*d)
-        z=gf(z,.7,mode=md)
+    c.update(z=z,al=al,H=H,wood=wood)
+# room where tracks cross, their own and each other's: the layer in the map says which part of one track is on top, else the higher one
+A0=np.r_[0,np.cumsum([len(c['X'])for c in C])];CI=np.repeat(np.arange(len(C)),np.diff(A0));Z=np.concatenate([c['z']for c in C]);LY=np.concatenate([c['ly']for c in C]);XY=np.vstack([c['X']for c in C]);NN=np.diff(A0)[CI];CL=np.array([c['closed']for c in C])[CI];AL=np.array([c['al']for c in C])[CI];HM=np.array([max(c['H']*1.02,9)for c in C])[CI]
+TG=[];EC=[]
+for c in C:
+    X=c['X'];v=np.roll(X,-1,0)-np.roll(X,1,0)if c['closed']else np.gradient(X,axis=0);TG.append(v/np.maximum(1e-6,np.hypot(*v.T))[:,None]);la=np.radians(c['o'][0]+X[:,1]/110574);lo=np.radians(c['o'][1]+X[:,0]/(111320*np.cos(np.radians(c['o'][0]))));EC.append(6371000*np.c_[np.cos(la)*np.cos(lo),np.cos(la)*np.sin(lo),np.sin(la)])
+TG=np.vstack(TG);EC=np.vstack(EC);pr=np.array(sorted(cKDTree(EC).query_pairs(3.9)));i,j=pr.T;g=np.abs(i-j);same=CI[i]==CI[j];g=np.where(CL[i],np.minimum(g,NN[i]-g),g);k=~same|(g>5);i,j,same=i[k],j[k],same[k]
+OX=np.array([c['o']for c in C])[CI];P2=np.c_[(OX[:,1])*111320*np.cos(np.radians(OX[:,0]))+XY[:,0],OX[:,0]*110574+XY[:,1]];kx=np.cos(np.radians(OX[i,0]));d=np.c_[(OX[j,1]-OX[i,1])*111320*kx+XY[j,0]-XY[i,0],(OX[j,0]-OX[i,0])*110574+XY[j,1]-XY[i,1]]
+cr=lambda a,b:np.abs(a[:,0]*b[:,1]-a[:,1]*b[:,0]);par=np.abs((TG[i]*TG[j]).sum(1))>.85;k=~par|(np.minimum(cr(d,TG[i]),cr(d,TG[j]))<2.2);i,j,same=i[k],j[k],same[k];dl=np.where(same,LY[i]-LY[j],0);NEED=3.7
+def lack(Z):
+    dz=Z[i]-Z[j];sg=np.where(dl!=0,np.sign(dl),np.where(dz>=0,1,-1));return NEED-sg*dz,sg
+def smooth(v,s):
+    o=np.zeros_like(v)
+    for q in range(len(C)):
+        a,b=A0[q],A0[q+1]
+        if v[a:b].any():o[a:b]=gf(v[a:b],s,mode='wrap'if C[q]['closed']else'nearest')
+    return o
+q,_=lack(Z);print('crossing points',len(i),'too close before',int((q>1.2).sum()),flush=True)
+def steep(Z,n):   # no steeper than about 57 degrees
+    f=np.arange(len(Z))+1;b=f-2;e=A0[1:]-1;s=A0[:-1];cl=CL[s];f[e]=np.where(cl,s,e);b[s]=np.where(cl,e,s);dd=np.array([c['L']/len(c['X'])for c in C])[CI]
+    for _ in range(n):Z=np.where(AL,Z,np.minimum(Z,np.minimum(Z[f],Z[b])+1.55*dd))
+    return Z
+for it in range(150):
+    q,sg=lack(Z);k=q>.15
+    if not k.any():break
+    hi=np.where(sg>0,i,j)[k];lw=np.where(sg>0,j,i)[k];up=np.zeros(len(Z));dn=np.zeros(len(Z));np.maximum.at(up,hi,q[k]*.7);np.maximum.at(dn,lw,np.minimum(q[k]*.4,np.maximum(0,Z[lw]-1.5)));Z=np.maximum(Z+smooth(up-dn,1.8)*3.2,1.2)
+    if it<60:Z=np.minimum(Z,HM)
+    if it%10==9:Z=steep(Z,40)
+Z=steep(Z,60);q,_=lack(Z);print('too close after',int((q>1.2).sum()),'of',len(q),'in',len(set(CI[i[q>1.2]])),'coasters',flush=True)
+for q,c in enumerate(C):
+    X,z,n,tg,o,cl,al,wood=c['X'],Z[A0[q]:A0[q+1]],len(c['X']),c['tg'],c['o'],c['closed'],c['al'],c['wood']
     mt=(tg.get('colour')or'').lower();col=COL.get(mt.split(';')[0].strip(),-1)
     if re.match(r'#[0-9a-f]{6}$',mt):col=int(mt[1:],16)
     if wood:col=0x8a6238
@@ -126,13 +138,14 @@ for e in rd('wheel'):
     if e['type']=='way'and e['id']in WG:g_=WG[e['id']];an=g_[0]if g_[1]>1.25 else -1;w=g_[2]
     H=H if 5<H<270 else dm*1.1 if dm>5 else min(60,max(12,w*1.05))if w>8 else 34 if t.get('name')else 20
     wh.append([round(p['lat'],6),round(p['lon'],6),round(H),an,(t.get('name:en')or t.get('name')or'')[:60]])
+rv=[[r['n'],r['la'],r['lo'],r['c'],r['p'],r['w']]for r in json.load(open(f'{D}/rivers.json'))]   # from rivers.py
 mo=[]
 for e in rd('more'):
     t=e.get('tags',{});p=e if 'lat'in e else e.get('center')or(e.get('bounds')and{'lat':(e['bounds']['minlat']+e['bounds']['maxlat'])/2,'lon':(e['bounds']['minlon']+e['bounds']['maxlon'])/2})
     if not p or t.get('indoor')=='yes'or'level'in t:continue
     k=dict(carousel=0,swing_carousel=1,drop_tower=2)[t['attraction']];H=num(t.get('height'));mo.append([k,round(p['lat'],6),round(p['lon'],6),round(H if 5<H<140 else[0,14,38][k])])
-B=b''.join(b.tobytes()for b in blob);J=json.dumps(dict(c=out,w=wh,m=mo),ensure_ascii=False,separators=(',',':')).encode();open(OUT,'wb').write(gzip.compress(struct.pack('<I',len(J))+J+B,9,mtime=0))
-import os;print(len(out),'kept',len(wh),'wheels',len(mo),'small rides',os.path.getsize(OUT)//1024,'KB, tracks still touching themselves',bad,'of',tot)
+B=b''.join(b.tobytes()for b in blob);J=json.dumps(dict(c=out,w=wh,m=mo,r=rv),ensure_ascii=False,separators=(',',':')).encode();open(OUT,'wb').write(gzip.compress(struct.pack('<I',len(J))+J+B,9,mtime=0))
+import os;print(len(out),'kept',len(wh),'wheels',len(mo),'small rides',os.path.getsize(OUT)//1024,'KB');hh=[(round(Z[A0[q]:A0[q+1]].max()/max(c['H'],9),2),round(c['H']),c['name'])for q,c in enumerate(C)if not c['al']];print('taller than planned x1.25:',sum(h[0]>1.25 for h in hh),sorted(hh,key=lambda h:-h[0])[:14])
 import cv2
 def pic(name):
     c=max((c for c in C if name in c['name'].lower()and'z'in c),key=lambda c:c['L'],default=None)

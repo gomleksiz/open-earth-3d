@@ -1,0 +1,39 @@
+// People on the pavements: they go along the streets, around the corners and over the crossings. Where there is a pedestrian light they wait for it,
+// elsewhere they wait until the cars let them. They are made up; most crossings and lights are real places (OpenStreetMap).
+const{min,max,abs,hypot,floor,sin,cos,atan2,PI}=Math;
+// the light for people who cross the street of group g: 2 walk, 1 finish crossing, 0 wait. Cars of group g stand from second 14 to 30
+const sec=(g,t)=>(((t+(g>>1)*7+(g&1)*15)%30)+30)%30;
+export const walkLight=(g,t)=>{const u=sec(g,t);return u>=15&&u<22?2:u>=22&&u<28.5?1:0};
+const rail=(l,side)=>{const k=side>0?'R':'Lf';if(l[k])return l[k];const P=l.P,o=l.w/2+1.15,Q=P.map((p,i)=>{const a=P[max(0,i-1)],b=P[min(P.length-1,i+1)],d=hypot(b[0]-a[0],b[1]-a[1])||1;return[p[0]+(b[1]-a[1])/d*o*side,p[1]-(b[0]-a[0])/d*o*side]});return l[k]=Q};
+const on=(l,side,s)=>{const S=l.S,Q=rail(l,side);let k=1;while(k<S.length-1&&S[k]<s)k++;const f=max(0,min(1,(s-S[k-1])/(S[k]-S[k-1]||1)));return[Q[k-1][0]+(Q[k][0]-Q[k-1][0])*f,Q[k-1][1]+(Q[k][1]-Q[k-1][1])*f]};
+const place=(X,side,d=X.at)=>on(X.l,side,X.end?X.l.len-d:d);
+export function people({net,cars,max:N,rnd=Math.random}){const M=[],api={M,crossed:0,broke:0};let cx=0,cy=0;
+ const streets=[...new Set(net.E.map(e=>e.l))].filter(l=>l.X?.[0]&&l.X[1]&&l.r<5&&!/^motorway|_link$/.test(l.c||'')&&l.len>12),order=new Map;
+ // the street around the corner, and which of its kerbs touches this one
+ const next=(X,side)=>{let o=order.get(X.n);if(!o)order.set(X.n,o=X.n.legs.slice().sort((a,b)=>((a.h%(2*PI))+2*PI)%(2*PI)-((b.h%(2*PI))+2*PI)%(2*PI)));if(o.length<2)return null;const i=o.findIndex(L=>L.l==X.l),out=X.end?-side:side,L=o[(i+(out>0?1:-1)+o.length)%o.length],e=hypot(X.n.x-L.l.P[0][0],X.n.y-L.l.P[0][1])<1?0:1,Y=L.l.X?.[e];if(!Y||L.l.r>=5||/^motorway|_link$/.test(L.l.c||''))return null;return[Y,e?out:-out]};
+ const go=(m,Q,then)=>{m.Q=Q;m.i=1;m.then=then};
+ const along=(m,X,side)=>{const l=X.l,Y=l.X[1-X.end],a=X.end?l.len-X.at:X.at,b=X.end?Y.at:l.len-Y.at,Q=[on(l,side,a)];const R=rail(l,side),S=l.S;if(a<b){for(let i=0;i<S.length;i++)if(S[i]>a+.5&&S[i]<b-.5)Q.push(R[i])}else for(let i=S.length-1;i>=0;i--)if(S[i]<a-.5&&S[i]>b+.5)Q.push(R[i]);Q.push(on(l,side,b));go(m,Q,()=>choose(m,Y,side,0))};
+ const corner=(m,X,side,n)=>{const[Y,s]=n;go(m,[place(X,side),place(X,side,X.corner),place(Y,s,Y.corner),place(Y,s)],()=>choose(m,Y,s,1))};
+ // from: 0 came along the street, 1 came around the corner, 2 came over the crossing
+ function choose(m,X,side,from){const n=from!=1&&next(X,side),r=rnd();if(X.cross&&from!=2&&r<(from?.4:.45)){m.wait={X,side,t:0};m.Q=null;return}if(from==0){if(n)corner(m,X,side,n);else along(m,X,side)}else if(from==1)along(m,X,side);else if(n&&r<.75)corner(m,X,side,n);else along(m,X,side)}
+ const spawn=m=>{for(let k=0;k<30;k++){const l=streets[floor(rnd()*streets.length)];if(!l)return false;const s=l.X[0].at+rnd()*(l.len-l.X[0].at-l.X[1].at),side=rnd()<.5?1:-1,p=on(l,side,s),d=hypot(p[0]-cx,p[1]-cy);if(d>230||m.was&&d<60)continue;const X=l.X[rnd()<.5?0:1];if(m.cross){m.cross.X.on--;m.cross=null}m.wait=null;along(m,X,side);m.Q=m.Q.slice();   // start in the middle of the street
+   let c=0,L=0;const U=m.Q;for(let i=1;i<U.length;i++)L+=hypot(U[i][0]-U[i-1][0],U[i][1]-U[i-1][1]);let w=rnd()*L;for(let i=1;i<U.length;i++){c=hypot(U[i][0]-U[i-1][0],U[i][1]-U[i-1][1]);if(w<=c){const f=w/(c||1);m.x=U[i-1][0]+(U[i][0]-U[i-1][0])*f;m.y=U[i-1][1]+(U[i][1]-U[i-1][1])*f;m.i=i;break}w-=c}
+   m.age=m.was?0:9;m.was=1;return true}return false};
+ for(let i=0;i<N;i++)M.push({v:1.15+(i%5)*.09,x:0,y:0,hx:0,hy:1,ph:i,lane:(i%4-1.5)*.3,age:0,far:1});
+ api.step=(dt,t,x,y)=>{cx=x;cy=y;for(const l of streets)for(const X of l.X)X.ask=0;
+  for(const m of M){if(m.far||hypot(m.x-cx,m.y-cy)>330){m.far=!spawn(m);if(m.far){m.still=1;continue}}m.age+=dt;
+   if(m.wait){const{X,side}=m.wait;m.wait.t+=dt;m.still=1;const a=place(X,side),b=place(X,-side),w=X.l.w+2.3,d=hypot(b[0]-a[0],b[1]-a[1])||1;m.hx+=((b[0]-a[0])/d-m.hx)*min(1,dt*5);m.hy+=((b[1]-a[1])/d-m.hy)*min(1,dt*5);let ok=m.wait.t>.9&&(!cars||cars.clear(X));if(X.sig){const u=sec(X.g,t);ok&&=walkLight(X.g,t)==2&&w/(29-u)<2.1;m.speed=max(m.v,w/max(1,29-u))}else{X.ask=1;m.speed=m.v}
+    if(ok){X.on++;m.cross={X};m.wait=null;go(m,[a,b],()=>{X.on--;m.cross=null;m.speed=0;api.crossed++;choose(m,X,-side,2)})}else if(m.wait.t>75){m.wait=null;along(m,X,side)}continue}
+   m.still=0;let go_=(m.cross&&m.speed||m.v)*dt;for(let k=0;k<4&&go_>0&&m.Q;k++){const q=m.Q[m.i];if(!q){const f=m.then;m.Q=null;f();break}const dx=q[0]-m.x,dy=q[1]-m.y,l=hypot(dx,dy);if(l>.01){const e=min(1,dt*7);m.hx+=(dx/l-m.hx)*e;m.hy+=(dy/l-m.hy)*e}if(l<=go_){m.x=q[0];m.y=q[1];go_-=l;m.i++}else{m.x+=dx/l*go_;m.y+=dy/l*go_;m.ph+=go_*4.4;go_=0}}}};
+ return api}
+
+// the little lights with the walking person and the hand (or the red person)
+export function walkSigns({T,coarse}){const G=new T.Group,MAX=coarse?120:360,D=new T.Object3D,api={G};let P=null,w=null,gz=null,at=0,list=[],tick=-1;G.name='Pedestrian lights';const C=new T.Color;
+ const man=(g,walk)=>{g.beginPath();g.arc(64,24,11,0,7);g.fill();g.lineWidth=13;g.lineCap='round';const L=(...p)=>{g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke()};g.lineWidth=17;L(64,46,64,70);g.lineWidth=10;if(walk){L(64,72,50,92,40,112);L(64,72,80,90,84,112);L(62,46,44,58,38,74);L(64,46,82,60,92,66)}else{L(59,72,57,112);L(69,72,71,112);L(54,46,46,76);L(74,46,82,76)}};
+ const hand=g=>{g.lineCap='round';g.lineWidth=11;for(const[x,y]of[[46,34],[59,24],[72,26],[85,38]]){g.beginPath();g.moveTo(x,70);g.lineTo(x,y);g.stroke()}g.beginPath();g.moveTo(44,86);g.lineTo(28,62);g.stroke();g.beginPath();g.roundRect(40,62,51,46,14);g.fill()};
+ const make=us=>{const inst=(g,m,n)=>{const o=new T.InstancedMesh(g,m,n);o.count=0;o.frustumCulled=false;G.add(o);return o},tex=(c,f)=>{const k=document.createElement('canvas');k.width=k.height=128;const g=k.getContext('2d');g.fillStyle='#08090a';g.fillRect(0,0,128,128);g.fillStyle=g.strokeStyle=c;f(g);const t=new T.CanvasTexture(k);t.colorSpace=T.SRGBColorSpace;return t},lamp=(t,z)=>{const o=inst(new T.PlaneGeometry(.3,.3).rotateX(PI/2).translate(0,-.1,z),new T.MeshBasicMaterial({map:t,toneMapped:false,side:T.DoubleSide}),MAX);o.setColorAt(0,C.set(0));return o};
+  P=[inst(new T.CylinderGeometry(.05,.05,3,8).rotateX(PI/2).translate(0,.08,1.5),new T.MeshLambertMaterial({color:0x6f757a}),MAX),inst(new T.BoxGeometry(.38,.18,.74).translate(0,0,2.62),new T.MeshLambertMaterial({color:0x15171a}),MAX),lamp(us?tex('#ff8a1e',hand):tex('#ff2a1e',g=>man(g,0)),2.79),lamp(us?tex('#ffffff',g=>man(g,1)):tex('#25ff8c',g=>man(g,1)),2.45)]};
+ api.frame=(town,S,st,show)=>{const home=town?.G.parent,on_=show&&home&&town.run_&&(st||S.d<500);G.visible=!!on_;if(!on_)return;if(!P)make(town.lonWest);const x=st?st.x:S.x,y=st?st.y:S.y,now=performance.now();
+  if(w!==town||G.parent!==home||gz!==town.gz||now-at>1500){if(G.parent!==home)home.add(G);w=town;gz=town.gz;at=now;tick=-1;list=[];for(const l of town.run)for(const X of l.X||[]){if(!X?.cross||!X.sig||hypot(X.n.x-x,X.n.y-y)>(coarse?150:300))continue;for(const s of[1,-1]){if(list.length>=MAX)break;const a=place(X,s),b=place(X,-s),d=hypot(a[0]-b[0],a[1]-b[1])||1,hx=(a[0]-b[0])/d,hy=(a[1]-b[1])/d,p=[a[0]+hx*.55,a[1]+hy*.55];D.position.set(p[0],p[1],gz(...p));D.rotation.set(0,0,-atan2(hx,hy));D.updateMatrix();for(const o of P)o.setMatrixAt(list.length,D.matrix);list.push(X.g)}}for(const o of P){o.count=list.length;o.instanceMatrix.needsUpdate=true}}
+  const t=Date.now()/1000,k=floor(t*2);if(k!=tick){tick=k;list.forEach((g,i)=>{const v=walkLight(g,t),flash=v==1&&k%2;P[2].setColorAt(i,C.setScalar(v==0||v==1&&!flash?1:.07));P[3].setColorAt(i,C.setScalar(v==2?1:.07))});for(const o of[P[2],P[3]])if(o.instanceColor)o.instanceColor.needsUpdate=true}};
+ return api}

@@ -31,6 +31,7 @@ The city models come only from public-domain sources: USGS 3DEP lidar and USDA N
 | `gse.json` (airport service vehicles) | Vehicles from the project owner's own airport set, packed smaller | CC0 1.0 |
 | `night.jpg` | NASA "Earth's City Lights" (C. Mayhew and R. Simmon, NASA/GSFC; DMSP data from NOAA/NGDC) | Free to reuse; NASA asks for credit |
 | `truck.json`, `mixer.json`, `bus.json`, `school.json`, `car.json`, `light.json`, `stop.json` | Models by the project owner, detail added by code | CC0 1.0 |
+| `rw_loco.json`, `rw_coach.json`, `rw_gantry.json`, `rw_board.json`, `rw_route.json`, `rw_limit.json`, `rw_toll.json`, `rw_cargo.json`, `rw_sedan.json` | Models by the project owner (made by code); texts on the signs are drawn by the viewer from OpenStreetMap data, © OpenStreetMap contributors | CC0 1.0 |
 | `roads.json`, `signs.json` | DataSF street lines, signals, stop signs and speed limits (PDDL) | Public domain |
 | `places.json` | Natural Earth | Public domain |
 | `flags.webp`, `flags.json` | flag-icons 7.9 by Panayiotis Lipiridis | MIT |

@@ -13,7 +13,7 @@ let zones=null;export const loadZones=base=>zones??=fetch(new URL('zones.json',b
 // local time, side of the road and weekend at a point, from the nearest city
 export async function clock(la,lo,places,base){const Z=await loadZones(base),k=cos(la*PI/180);let b=1e9,j=-1;places.forEach((p,i)=>{const d=hypot(p.y-la,(((p.x-lo)%360+540)%360-180)*k);if(d<b){b=d;j=i}});const p=places[j],zone=Z&&j>=0&&b<8?Z.z[Z.p[j]]:`Etc/GMT${lo>=0?'-':'+'}${abs(round(lo/15))}`;return{zone,c:p&&b<8?p.c:'',left:!!p&&b<8&&LEFT.has(p.c),fri:!!p&&FRI.has(p.c)}}
 // per direction: cars on an average day, usual speed when the road is empty (km/h), cars an hour that one lane can carry
-const KIND={motorway:[32000,105,1900],trunk:[14000,80,1500],primary:[8000,48,800],secondary:[4800,45,750],tertiary:[2400,42,700],unclassified:[800,38,600],residential:[420,28,500],living_street:[120,14,300],service:[90,15,300]};
+const KIND={motorway:[32000,105,1900],trunk:[14000,80,1500],motorway_link:[9000,60,1400],trunk_link:[5000,50,1200],primary:[8000,48,800],secondary:[4800,45,750],tertiary:[2400,42,700],unclassified:[800,38,600],residential:[420,28,500],living_street:[120,14,300],service:[90,15,300]};
 const byWidth=w=>w>=14?'motorway':w>=12?'trunk':w>=10?'primary':w>=9?'secondary':w>=8?'tertiary':'residential';
 export const lanesOf=l=>l.one?max(1,round(l.w/3.5)):max(1,round(l.w/7));
 export function profile(ck,busy,now){const[d,h]=localHour(ck.zone,now),k=ck.fri?(d==4?2:d==5?1:0):d==5?1:d==6?2:0,a=SHAPE[k],b=k?a.map((v,i)=>v*(i<6?.6:1)):calmer,f=(now||new Date).getMinutes()/60,g=x=>x[h]*(1-f)+x[(h+1)%24]*f;return{d,h,share:g(a)*busy+g(b)*(1-busy)}}

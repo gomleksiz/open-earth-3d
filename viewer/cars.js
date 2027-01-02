@@ -20,8 +20,6 @@ export function profile(ck,busy,now){const[d,h]=localHour(ck.zone,now),k=ck.fri?
 // what one street carries now. busy: 0 countryside to 1 dense city; real: readings nearby
 export function load(l,P,busy,real){const[day,free0,cap]=KIND[l.c]||KIND[byWidth(l.w)],n=lanesOf(l),free=(l.v?l.v*.93:free0)/3.6;let q=day*(l.c=='motorway'||l.c=='trunk'?.55+.45*busy:.25+.95*busy)/24*P.share*(real?.vol||1),v=free;const x=q/(cap*n);v=max(free*.22,free/(1+.5*min(x,1.6)**3));if(real?.slow)v=max(1.6,min(free*1.1,free*real.slow));const s=real&&match(l,real);if(s){q=s.q;if(s.v)v=max(1.4,s.v/3.6)}return{q,v,n,k:q/3600/v,real:!!s}}
 function match(l,R){if(!/motorway|trunk|primary|secondary/.test(l.c||''))return;if(l.m!==undefined&&l.mr===R)return l.m;l.mr=R;l.m=null;for(const s of R.at)for(const p of l.P)if(hypot(p[0]-s.x,p[1]-s.y)<45){l.m=s;break}return l.m}
-// every car on a street now: [place along it, direction, sideways, speed, gap]
-export function carsOn(l,f,left){const o=[],h=round(l.len*13+l.w*7+l.P[0][0]);for(const d of l.one?[l.one]:[1,-1])for(let j=0;j<f.n;j++){const e=l.len*f.k/f.n,r=((h*(j+3)+(d>0?11:29))%97)/97,m=min(Math.floor(l.len/7.5),Math.floor(e+r)),g=l.len/max(1,m),side=l.one?(j-(f.n-1)/2)*l.w/f.n*(d>0?1:-1):(left?-1:1)*(j+.5)*l.w/2/f.n;for(let i=0;i<m;i++)o.push([(i+r+.22*Math.sin(i*12.9+j*4.1+h))*g+g,d,side,g])}return o}
 // ---------- real readings
 const J=async(u,o={})=>{const r=await fetch(u,{signal:AbortSignal.timeout(15000),...o});if(!r.ok)throw Error(r.status);return r.json()},near=(L,la,lo,km,n)=>L.map(p=>({...p,km:hypot((p.la-la)*111.2,(p.lo-lo)*111.2*cos(la*PI/180))})).filter(p=>p.km<km).sort((a,b)=>a.km-b.km).slice(0,n);
 let fi=null,no=null;

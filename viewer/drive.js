@@ -14,14 +14,14 @@ const spotAt=(L,s)=>{const S=L.S;let k=1;while(k<S.length-1&&S[k]<s)k++;const f=
 // the map cuts one street into pieces where its name or surface changes: put them back together
 function join(R){const at=new Map,L=R.map(r=>({...r})),add=(p,r,f)=>{const k=key(...p),a=at.get(k);a?a.push([r,f]):at.set(k,[[r,f]])},long=r=>pathOf(r.P).at(-1);for(const r of L){r.P.forEach((p,i)=>add(p,r,i==0?1:i==r.P.length-1?2:0))}
  for(const[q,a]of at){if(a.length!=2||!a[0][1]||!a[1][1])continue;const top=r=>{while(r.to)r=r.to;return r},A=top(a[0][0]),B=top(a[1][0]);if(A==B||abs(A.w-B.w)>3.2||!A.one!=!B.one)continue;
-  const flip=r=>{r.P=r.P.slice().reverse();r.one=-r.one||0},near=(r,q)=>key(...r.P.at(-1))==q?2:key(...r.P[0])==q?1:0;let u=near(A,q),v=near(B,q);if(!u||!v)continue;if(u==1)flip(A);if(v==2)flip(B);if(A.one&&A.one!=B.one)continue;if(long(B)>long(A)){A.w=B.w;A.c=B.c;A.v=B.v}A.hw||=B.hw;A.P=A.P.concat(B.P.slice(1));B.to=A}
+  const flip=r=>{r.P=r.P.slice().reverse();r.one=-r.one||0},near=(r,q)=>key(...r.P.at(-1))==q?2:key(...r.P[0])==q?1:0;let u=near(A,q),v=near(B,q);if(!u||!v)continue;if(u==1)flip(A);if(v==2)flip(B);if(A.one&&A.one!=B.one)continue;if(long(B)>long(A)){A.w=B.w;A.c=B.c;A.v=B.v}A.hw||=B.hw;A.gate||=B.gate;A.P=A.P.concat(B.P.slice(1));B.to=A}
  return L.filter(r=>!r.to)}
 // streets [{P,w,c,v,one}] and mapped signs -> one-way pieces between crossings, lanes, and who has to wait where
 export function network(R,sg,H,left,lanesOf,zebras=[]){const N=new Map,cars=join(R.filter(r=>r.P.length>1&&!NOT.test(r.c||''))),deg=new Map;
  for(const r of cars)r.P.forEach((p,i)=>{const k=key(...p);deg.set(k,(deg.get(k)||0)+(i==0||i==r.P.length-1?1:2))});
  const node=p=>{const k=key(...p);let n=N.get(k);if(!n)N.set(k,n={x:p[0],y:p[1],in:[],out:[],id:N.size});return n},E=[],seen=new Set;
  for(const r of cars){let a=0;for(let i=1;i<r.P.length;i++){if(i<r.P.length-1&&deg.get(key(...r.P[i]))<3)continue;const P=r.P.slice(a,i+1),S=pathOf(P),len=S.at(-1);a=i;if(len<.5)continue;const A=node(P[0]),B=node(P.at(-1)),id=[min(A.id,B.id),max(A.id,B.id),round(len)].join();if(A==B||seen.has(id))continue;seen.add(id);
-  const l={P,S,w:r.w,c:r.c,v:r.v,one:r.one,hw:r.hw,len};l.n=lanesOf(l);l.r=rank(l);
+  const l={P,S,w:r.w,c:r.c,v:r.v,one:r.one,hw:r.hw,gate:r.gate,len};l.n=lanesOf(l);l.r=rank(l);
   for(const d of r.one?[r.one]:[1,-1]){const Q=d>0?P:P.slice().reverse(),e={l,d,A:d>0?A:B,B:d>0?B:A,P0:Q,S0:pathOf(Q),len0:len,ctl:FREE,mid:[],g:0},h=(p,q)=>atan2(q[0]-p[0],q[1]-p[1]);const at=s=>cut(Q,e.S0,0,max(.4,min(len,s))).at(-1);e.h0=h(Q[0],at(12));e.h1=h(at(len-12<0?0:len-12),Q.at(-1));E.push(e);e.A.out.push(e);e.B.in.push(e)}}}
  const legs=n=>{const L=new Map;for(const e of n.in)L.set(e.l,{l:e.l,h:e.h1+PI,e});for(const e of n.out)if(!L.has(e.l))L.set(e.l,{l:e.l,h:e.h0});return[...L.values()]};
  for(const n of N.values()){n.legs=legs(n);n.up=n}
@@ -41,7 +41,7 @@ export function network(R,sg,H,left,lanesOf,zebras=[]){const N=new Map,cars=join
   if(j.N.some(n=>n.sig)||r0<6&&pair&&!anyMap&&cross>=3)j.kind=SIGNAL;else j.kind=-1;
   if(j.kind==SIGNAL){j.made=!j.N.some(n=>n.sig);for(const e of I){e.ctl=SIGNAL;e.g=id*2+ax(e);e.sign=1}for(const L of out)L.g=id*2+(abs(cos(L.h-base))>lim?0:1)}
   else if(anyMap){for(const e of I)if(e.map!=null){e.ctl=e.map;e.sign=1}}
-  else if(pair&&r0<6&&cross){j.made=1;const same=r0<3&&cross==r0;for(const e of I)if(same||ax(e)){e.ctl=STOP;e.sign=1}}
+  else if(pair&&r0<6&&cross&&!I.some(e=>e.l.gate)){j.made=1;const same=r0<3&&cross==r0;for(const e of I)if(same||ax(e)){e.ctl=STOP;e.sign=1}}
   else if(I.length>1){let b=[-9];for(const a of out)for(const c of out)if(a!=c){const v=min(a.l.r,c.l.r)*1.5-cos(a.h-c.h);if(v>b[0])b=[v,a.l,c.l]}for(const e of I)if(e.l!=b[1]&&e.l!=b[2])e.ctl=YIELD}}
  // where cars wait: before the crossing street and the zebra
  const ZC=new Map;for(const[x,y]of zebras){const k=floor(x/30)+','+floor(y/30);ZC.has(k)?ZC.get(k).push([x,y]):ZC.set(k,[[x,y]])}
@@ -103,7 +103,7 @@ export function traffic({net,left,load,kind,phase,cap,more=1.5,rnd=Math.random})
   for(const a of on.values())a.forEach((c,i)=>{const W=c.W;let v0=(W.con?min((W.from.e.v+W.to.e.v)/2,W.v):W.e.v)*c.q,gap=1e9,lv=0,s0=1.6;const near=(s,v)=>{if(s>=0&&s<90)v0=min(v0,sqrt(v*v+3.4*s))};for(const[s,v]of W.slow)near(s-c.s,v);
    if(i){const b=a[i-1];gap=b.s-size(b)-c.s;lv=b.v}else{const b=tails.get(W);if(b){gap=b.s-size(b)-c.s;lv=b.v}}
    if(W.con){if(!i){const b=last(W.to);if(b&&W.len-c.s+b.s-size(b)<gap){gap=W.len-c.s+b.s-size(b);lv=b.v}}}
-   else{const d=W.len-c.s;if(c.C)near(d,c.C.v);for(const m of W.e.mid){const g=m.s-c.s;const p=m.toll?(c.paid==m?2:0):m.red?(m.red()&&(g>c.v*c.v/7)?0:2):g>-.5&&g<70?phase(m.g,t):2;if(g>-.5&&g<70&&p!=2&&(p==0||g>c.v*c.v/6)&&g-1.2<gap){gap=g-1.2;lv=0;s0=.5;if(m.toll&&g<3&&c.v<.4&&(c.pay=(c.pay||0)+dt)>2.2){c.paid=m;c.pay=0}}}
+   else{const d=W.len-c.s;if(c.C)near(d,c.C.v);for(const m of W.e.mid){const g=m.s-c.s;const p=m.toll?(c.paid==m?2:0):m.red?(m.red()&&(g>c.v*c.v/7)?0:2):g>-.5&&g<70?phase(m.g,t):2;if(g>-.5&&g<70&&p!=2&&(p==0||g>c.v*c.v/6)&&g-1.2<gap){gap=g-1.2;lv=0;s0=.5;if(m.toll&&g<3&&c.v<.4&&(c.pay=(c.pay||0)+dt)>2.2){c.paid=m;c.pay=0;m.up[c.L.i]=performance.now()+3600}}}
     if(!i&&c.C){if(d<max(14,c.v*c.v/3+c.v+6)){c.go=may(c,t,d);if(c.go&&d<5)take(c,c.C,W.e.j);if(!c.go){if(d-1.1<gap){gap=d-1.1;lv=0;s0=.5}if(c.v<.5&&!(W.e.ctl==SIGNAL&&phase(W.e.g,t)!=2))c.hold+=dt}else{const[g,v]=gapTo(c,d);if(g<gap){gap=g;lv=v}}}}}
    gap=max(.05,gap);const want=s0+max(0,c.v*1.15+c.v*(c.v-lv)/3.9),f=c.v/max(.5,v0);c.acc=max(-7,min(1.9,1.9*(1-f*f*f*f-(want/gap)**2)));if(gap<.3&&c.v<1)c.acc=-7});
   for(let i=V.length-1;i>=0;i--){const c=V[i],v=c.v;c.v=max(0,c.v+c.acc*dt);c.s+=(v+c.v)/2*dt;c.age+=dt;c.still=c.v<.2?(c.still||0)+dt:0;

@@ -8,9 +8,9 @@ const rail=(l,side)=>{const k=side>0?'R':'Lf';if(l[k])return l[k];const P=l.P,o=
 const on=(l,side,s)=>{const S=l.S,Q=rail(l,side);let k=1;while(k<S.length-1&&S[k]<s)k++;const f=max(0,min(1,(s-S[k-1])/(S[k]-S[k-1]||1)));return[Q[k-1][0]+(Q[k][0]-Q[k-1][0])*f,Q[k-1][1]+(Q[k][1]-Q[k-1][1])*f]};
 const place=(X,side,d=X.at)=>on(X.l,side,X.end?X.l.len-d:d);
 export function people({net,cars,max:N,rnd=Math.random}){const M=[],api={M,crossed:0,broke:0};let cx=0,cy=0;
- const streets=[...new Set(net.E.map(e=>e.l))].filter(l=>l.X?.[0]&&l.X[1]&&l.r<5&&!/^motorway|_link$/.test(l.c||'')&&l.len>12),order=new Map;
+ const streets=[...new Set(net.E.map(e=>e.l))].filter(l=>l.X?.[0]&&l.X[1]&&l.r<5&&!/^motorway|_link$/.test(l.c||'')&&l.len>12&&!l.gate),order=new Map;
  // the street around the corner, and which of its kerbs touches this one
- const next=(X,side)=>{let o=order.get(X.n);if(!o)order.set(X.n,o=X.n.legs.slice().sort((a,b)=>((a.h%(2*PI))+2*PI)%(2*PI)-((b.h%(2*PI))+2*PI)%(2*PI)));if(o.length<2)return null;const i=o.findIndex(L=>L.l==X.l),out=X.end?-side:side,L=o[(i+(out>0?1:-1)+o.length)%o.length],e=hypot(X.n.x-L.l.P[0][0],X.n.y-L.l.P[0][1])<1?0:1,Y=L.l.X?.[e];if(!Y||L.l.r>=5||/^motorway|_link$/.test(L.l.c||''))return null;return[Y,e?out:-out]};
+ const next=(X,side)=>{let o=order.get(X.n);if(!o)order.set(X.n,o=X.n.legs.slice().sort((a,b)=>((a.h%(2*PI))+2*PI)%(2*PI)-((b.h%(2*PI))+2*PI)%(2*PI)));if(o.length<2)return null;const i=o.findIndex(L=>L.l==X.l),out=X.end?-side:side,L=o[(i+(out>0?1:-1)+o.length)%o.length],e=hypot(X.n.x-L.l.P[0][0],X.n.y-L.l.P[0][1])<1?0:1,Y=L.l.X?.[e];if(!Y||L.l.gate||L.l.r>=5||/^motorway|_link$/.test(L.l.c||''))return null;return[Y,e?out:-out]};
  const go=(m,Q,then)=>{m.Q=Q;m.i=1;m.then=then};
  const along=(m,X,side)=>{const l=X.l,Y=l.X[1-X.end],a=X.end?l.len-X.at:X.at,b=X.end?Y.at:l.len-Y.at,Q=[on(l,side,a)];const R=rail(l,side),S=l.S;if(a<b){for(let i=0;i<S.length;i++)if(S[i]>a+.5&&S[i]<b-.5)Q.push(R[i])}else for(let i=S.length-1;i>=0;i--)if(S[i]<a-.5&&S[i]>b+.5)Q.push(R[i]);Q.push(on(l,side,b));go(m,Q,()=>choose(m,Y,side,0))};
  const corner=(m,X,side,n)=>{const[Y,s]=n;go(m,[place(X,side),place(X,side,X.corner),place(Y,s,Y.corner),place(Y,s)],()=>choose(m,Y,s,1))};
